@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 /**
  * Từ điển cho việc phát hiện "tên miền có nghĩa".
  *
@@ -39,10 +42,30 @@ export const seedDictionaries: Dictionaries = {
 };
 
 /**
- * TODO(dictionary): nạp wordlist đầy đủ từ file dữ liệu (data/vi-syllables.txt,
- * data/en-words.txt, data/brands.txt). Giữ cùng shape Dictionaries để score() không đổi.
+ * Nạp từ điển đầy đủ từ data/*.txt (build bằng `bun run scripts/build-dicts.ts`):
+ * en-words ~10k, vi-syllables ~2.9k (ASCII-fold), brands. Cache singleton.
+ * Thiếu file → fallback seed (để dev/test không vỡ).
  */
+let _cache: Dictionaries | undefined;
+
 export function loadDictionaries(): Dictionaries {
-  // Tạm trả seed; thay bằng đọc file khi có data.
-  return seedDictionaries;
+  if (_cache) return _cache;
+  try {
+    const dir = join(import.meta.dirname, '..', '..', 'data');
+    const read = (f: string) =>
+      new Set(
+        readFileSync(join(dir, f), 'utf8')
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      );
+    _cache = {
+      enWords: read('en-words.txt'),
+      viSyllables: read('vi-syllables.txt'),
+      brands: read('brands.txt'),
+    };
+  } catch {
+    _cache = seedDictionaries;
+  }
+  return _cache;
 }

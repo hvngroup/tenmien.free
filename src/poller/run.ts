@@ -1,5 +1,6 @@
 import { fetchFreed } from './fetch.js';
 import { score } from '../scoring/score.js';
+import { loadDictionaries } from '../scoring/dictionaries.js';
 
 /**
  * Smoke-run thủ công: `bun run poll` (hoặc `npx tsx src/poller/run.ts`).
@@ -13,8 +14,9 @@ async function main() {
   const ms = Date.now() - t0;
   console.log(`[poll] got ${rows.length} rows in ${ms}ms\n`);
 
+  const dicts = loadDictionaries();
   const scored = rows
-    .map((r) => ({ r, s: score({ label: r.domainLabel, sld: r.sldName, ageYears: r.domainAge }) }))
+    .map((r) => ({ r, s: score({ label: r.domainLabel, sld: r.sldName, ageYears: r.domainAge }, dicts) }))
     .sort((a, b) => b.s.score - a.s.score);
 
   console.log('TOP 15 theo điểm:');

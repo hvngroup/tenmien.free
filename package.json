@@ -9,7 +9,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "build:dicts": "tsx scripts/build-dicts.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",

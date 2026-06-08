@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { getDb } from '../db/client.js';
 import { domains, domainEvents, scores, pollState } from '../db/schema.js';
 import { score } from '../scoring/score.js';
+import { loadDictionaries } from '../scoring/dictionaries.js';
 import type { FreedDomainRow } from './types.js';
 import type { TableKey } from './types.js';
 
@@ -32,6 +33,7 @@ export async function persistRows(
   tableKey: TableKey,
 ): Promise<PersistResult> {
   const db = getDb();
+  const dicts = loadDictionaries();
 
   // mốc high-water hiện tại + cold-start?
   const stateRow = await db
@@ -71,7 +73,7 @@ export async function persistRows(
         revokeDate: r.deletedDate,
         sourceId: r.id,
       });
-      const s = score({ label: r.domainLabel, sld: r.sldName, ageYears: r.domainAge });
+      const s = score({ label: r.domainLabel, sld: r.sldName, ageYears: r.domainAge }, dicts);
       await db.insert(scores).values({
         name: r.domainName,
         score: s.score,
