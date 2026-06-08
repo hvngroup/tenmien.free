@@ -1,0 +1,57 @@
+# VNDrop — Đưa lên production
+
+Code đã xong (local docker chạy đủ). Các bước còn lại là **cấu hình + secrets**.
+
+## 1. Database → Supabase
+Project: `kulinifidcguqvdjtvwh`.
+```bash
+# Supabase → Project Settings → Database → Connection string (URI, dùng pooler)
+export DATABASE_URL='postgresql://postgres.kulinifidcguqvdjtvwh:[PASSWORD]@aws-0-[region].pooler.supabase.com:6543/postgres'
+bun run db:push        # tạo toàn bộ bảng trên Supabase
+```
+
+## 2. Supabase Auth (magic link)
+Lấy ở Supabase → Project Settings → API. Thêm vào `.env` (và Vercel env):
+```
+NEXT_PUBLIC_SUPABASE_URL=https://kulinifidcguqvdjtvwh.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon/publishable key>
+```
+Supabase → Authentication → URL Configuration: thêm `https://<domain>/auth/callback` vào Redirect URLs.
+Bỏ `DEV_USER_ID` ở prod (có Supabase env là auth thật bật).
+
+## 3. Feed → Vercel
+Deploy repo lên Vercel. Set env: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+(Feed + watchlist + RSS chạy trên Vercel; poller KHÔNG chạy ở đây — xem bước 5.)
+
+## 4. Kênh thông báo
+- **Telegram:** tạo bot qua @BotFather → `TELEGRAM_BOT_TOKEN`.
+  ⚠️ CÒN THIẾU: luồng để user **link tài khoản Telegram** (set `users.telegram_chat_id`).
+  Cần làm: user nhắn bot lệnh `/start <code>` → lưu chat_id. Hiện tại chỉ email gửi được
+  (đã có `users.email` từ auth).
+- **Email:** tạo tài khoản Resend → verify domain → `RESEND_API_KEY`, `EMAIL_FROM`.
+
+## 5. Poller trên Mac (launchd)
+Poller PHẢI chạy trên IP dân dụng (tenmien.vn WAF chặn datacenter — đã verify).
+```bash
+# sửa scripts/com.vndrop.poller.plist: thay /ABS/PATH, BUN_PATH (which bun), và env
+cp scripts/com.vndrop.poller.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.vndrop.poller.plist
+launchctl start com.vndrop.poller     # chạy thử ngay
+tail -f poller.log
+```
+- `HEARTBEAT_URL` (healthchecks.io): dead-man's-switch báo khi poller chết.
+- `bun run health` kiểm tra thủ công poll cuối có quá cũ không.
+
+## 6. Phase 0 gating (TRƯỚC khi chạy public thật)
+- **Đo cadence VNNIC:** xem nguồn cập nhật bao lâu/lần → chỉnh `StartInterval` trong plist
+  (đang 1800s/30 phút; nguồn ~520 domain/ngày nên đừng để 5 phút — dễ bị block).
+- **ToS:** đọc điều khoản tenmien.vn/VNNIC về tái sử dụng + tái phát dữ liệu (go/no-go).
+
+## Lệnh hữu ích
+```bash
+bun run poll        # poll thủ công, in top theo điểm
+bun run tick        # 1 vòng: poll + match + gửi alert (launchd dùng cái này)
+bun run dev         # feed + watchlist local (localhost:3000)
+bun run test        # 30 tests
+bun run build:dicts # build lại từ điển scoring
+```
