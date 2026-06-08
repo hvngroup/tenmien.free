@@ -22,6 +22,17 @@ export async function pollOnce(table: TableKey, opts: { maxRows?: number } = {})
   const res = await persistRows(rows, table);
   const queued = await queueAlerts(res.newDomains);
 
+  // Dead-man's-switch: ping healthcheck ngoài (healthchecks.io...) khi poll thành công.
+  // Ping ngừng = service báo poller chết. "Systems over heroes."
+  const hb = process.env.HEARTBEAT_URL;
+  if (hb) {
+    try {
+      await fetch(hb, { method: 'GET' });
+    } catch {
+      /* heartbeat lỗi không được làm hỏng poll */
+    }
+  }
+
   return { fetched: rows.length, queued, ...res };
 }
 

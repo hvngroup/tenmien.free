@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  launchd job cho VNDrop poller — chạy 1 tick (poll + match + gửi Telegram) mỗi 30 phút.
+  Đúng topology shopeeflow: chạy trên Mac (IP dân dụng), tránh WAF block datacenter.
+
+  Cài đặt:
+    1. Sửa các đường dẫn /ABS/PATH, BUN_PATH, và biến môi trường bên dưới.
+    2. cp scripts/com.vndrop.poller.plist ~/Library/LaunchAgents/
+    3. launchctl load ~/Library/LaunchAgents/com.vndrop.poller.plist
+    4. launchctl start com.vndrop.poller   (chạy thử ngay)
+    5. Gỡ: launchctl unload ~/Library/LaunchAgents/com.vndrop.poller.plist
+
+  StartInterval = 1800s (30 phút). Tinh chỉnh sau khi ĐO cadence thật của VNNIC
+  (Phase 0a) — nguồn batch ~520 domain/ngày nên 30-60 phút là hợp lý, đừng 5 phút.
+-->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.vndrop.poller</string>
+
+    <key>ProgramArguments</key>
+    <array>
+      <string>BUN_PATH</string>
+      <string>run</string>
+      <string>/ABS/PATH/vndrop/src/poller/tick.ts</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/ABS/PATH/vndrop</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>DATABASE_URL</key>
+      <string>SUPABASE_OR_LOCAL_CONNECTION_STRING</string>
+      <key>TELEGRAM_BOT_TOKEN</key>
+      <string>YOUR_BOT_TOKEN</string>
+      <key>HEARTBEAT_URL</key>
+      <string>https://hc-ping.com/YOUR_UUID</string>
+    </dict>
+
+    <key>StartInterval</key>
+    <integer>1800</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/ABS/PATH/vndrop/poller.log</string>
+    <key>StandardErrorPath</key>
+    <string>/ABS/PATH/vndrop/poller.err.log</string>
+  </dict>
+</plist>

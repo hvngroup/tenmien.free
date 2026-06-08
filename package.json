@@ -13,7 +13,9 @@
     "build:dicts": "tsx scripts/build-dicts.ts",
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "tick": "tsx src/poller/tick.ts",
+    "health": "tsx src/poller/healthcheck.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.2",
