@@ -1,5 +1,6 @@
 import { pollOnce } from './poll';
 import { deliverTelegram } from '../alerts/telegram';
+import { deliverEmail } from '../alerts/email';
 import { closeDb } from '../db/client';
 
 /**
@@ -10,13 +11,11 @@ import { closeDb } from '../db/client';
 async function main() {
   const ts = new Date().toISOString();
   const r = await pollOnce('today');
-  let delivered = { sent: 0, failed: 0 };
-  if (process.env.TELEGRAM_BOT_TOKEN) {
-    delivered = await deliverTelegram();
-  }
+  const tg = process.env.TELEGRAM_BOT_TOKEN ? await deliverTelegram() : { sent: 0, failed: 0 };
+  const em = process.env.RESEND_API_KEY ? await deliverEmail() : { sent: 0, failed: 0 };
   console.log(
     `[tick ${ts}] fetched=${r.fetched} new=${r.newDomains.length} queued=${r.queued} ` +
-      `tg.sent=${delivered.sent} tg.failed=${delivered.failed}`,
+      `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed}`,
   );
 }
 
