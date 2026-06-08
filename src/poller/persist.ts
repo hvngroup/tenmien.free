@@ -40,7 +40,9 @@ export async function persistRows(
     .select()
     .from(pollState)
     .where(sql`${pollState.tableKey} = ${tableKey}`);
-  const coldStart = stateRow.length === 0 || stateRow[0]!.maxSourceId === 0;
+  // Cold-start = lần poll ĐẦU TIÊN cho table này (chưa có poll_state row). KHÔNG dùng
+  // maxSourceId===0 làm tín hiệu (sẽ nhầm khi reset thủ công / poll lại).
+  const coldStart = stateRow.length === 0;
 
   const newDomains: FreedDomainRow[] = [];
   let updated = 0;

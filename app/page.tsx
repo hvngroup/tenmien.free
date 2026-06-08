@@ -1,4 +1,5 @@
 import { listDomains, tldFacets, type FeedFilter } from '../src/db/queries';
+import { RegisterButton } from './RegisterButton';
 
 export const dynamic = 'force-dynamic'; // luôn đọc DB mới
 
@@ -117,15 +118,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                 <td className="muted">{r.ageYears}y</td>
                 <td className="why">{why}</td>
                 <td>
-                  {/* Assisted-register (deep-link). Phase 0 sẽ chốt URL ?domain= chính xác. */}
-                  <a
-                    className="chip"
-                    href={`https://tenmien.vn/danh-sach-ten-mien-tu-do`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Đăng ký ↗
-                  </a>
+                  <RegisterButton domain={r.name} />
                 </td>
               </tr>
             );

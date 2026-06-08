@@ -91,15 +91,12 @@ export async function fetchFreed(
             await d;
           }
           const pageRows: any[] = dt.rows({ page: 'current' }).data().toArray();
-          let anyNew = false;
           for (const row of pageRows) {
-            if (row.id > sinceId) {
-              out.push(row);
-              anyNew = true;
-            }
+            if (row.id > sinceId) out.push(row);
           }
-          // Trang không còn dòng mới nào → mọi dòng sau đều cũ hơn, dừng.
-          if (!anyNew) break;
+          // KHÔNG early-stop theo "trang không có dòng mới": deletedDate chỉ tới NGÀY nên
+          // trong cùng ngày thứ tự id không đơn điệu → dòng mới có thể nằm rải ở trang sau.
+          // Chặn bằng maxRows + tổng trang; tầng DB tự dedup theo id.
           if (out.length >= maxRows) break;
         }
         return out;

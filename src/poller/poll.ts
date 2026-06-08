@@ -3,6 +3,7 @@ import { getDb, closeDb } from '../db/client';
 import { pollState } from '../db/schema';
 import { fetchFreed } from './fetch';
 import { persistRows } from './persist';
+import { queueAlerts } from '../alerts/matcher';
 import type { TableKey } from './types';
 
 /**
@@ -19,8 +20,9 @@ export async function pollOnce(table: TableKey, opts: { maxRows?: number } = {})
 
   const rows = await fetchFreed(table, { sinceId, maxRows: opts.maxRows ?? 2000 });
   const res = await persistRows(rows, table);
+  const queued = await queueAlerts(res.newDomains);
 
-  return { fetched: rows.length, ...res };
+  return { fetched: rows.length, queued, ...res };
 }
 
 // Chạy trực tiếp: `bun run src/poller/poll.ts [today|last30]`
@@ -32,6 +34,7 @@ if (isMain) {
       console.log(`[poll:${table}]`, {
         fetched: r.fetched,
         new: r.newDomains.length,
+        queued: r.queued,
         updated: r.updated,
         coldStart: r.coldStart,
         maxSourceId: r.maxSourceId,

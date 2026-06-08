@@ -8,6 +8,7 @@ import {
   bigint,
   serial,
   index,
+  uniqueIndex,
   pgEnum,
 } from 'drizzle-orm/pg-core';
 
@@ -82,3 +83,61 @@ export const pollState = pgTable('poll_state', {
   maxSourceId: bigint('max_source_id', { mode: 'number' }).notNull().default(0),
   lastPollAt: timestamp('last_poll_at', { withTimezone: true }),
 });
+
+// ───────────────────────── Watchlist + Alert (lõi doanh thu) ─────────────────────────
+
+/** User (auth email magic link thêm sau; giờ tối thiểu). */
+export const users = pgTable('users', {
+  id: text('id').primaryKey(), // uuid/string
+  email: text('email').notNull().unique(),
+  /** chat_id Telegram nếu user link, để bắn alert qua Telegram. */
+  telegramChatId: text('telegram_chat_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Một watchlist: filter (cùng shape với feed) + kênh nhận alert.
+ *   filter jsonb = { tld?, minLen?, maxLen?, minScore?, keywords? }
+ */
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(), // tên watchlist user đặt
+    filter: jsonb('filter').notNull(),
+    channels: text('channels').array().notNull(), // ['email','telegram']
+    active: integer('active').notNull().default(1),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('subscriptions_user_idx').on(t.userId) }),
+);
+
+export const notifyStatus = pgEnum('notify_status', ['pending', 'sent', 'failed']);
+
+/**
+ * Hàng đợi thông báo. Idempotent: unique(subscription_id, domain_name, channel) chặn
+ * gửi trùng dù poller/matcher chạy lại.
+ */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: serial('id').primaryKey(),
+    subscriptionId: integer('subscription_id')
+      .notNull()
+      .references(() => subscriptions.id, { onDelete: 'cascade' }),
+    domainName: text('domain_name')
+      .notNull()
+      .references(() => domains.name, { onDelete: 'cascade' }),
+    channel: text('channel').notNull(),
+    status: notifyStatus('status').notNull().default('pending'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+  },
+  (t) => ({
+    uniq: uniqueIndex('notifications_uniq').on(t.subscriptionId, t.domainName, t.channel),
+    pendingIdx: index('notifications_pending_idx').on(t.status),
+  }),
+);
