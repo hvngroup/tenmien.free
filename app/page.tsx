@@ -48,7 +48,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     <div className="wrap">
       <header className="top">
         <h1>VNDrop</h1>
-        <p>Tên miền .vn vừa được giải phóng từ VNNIC, đã chấm điểm. Lọc theo đuôi & độ dài.</p>
+        <p>
+          Tên miền .vn vừa được giải phóng từ VNNIC, đã chấm điểm. Lọc theo đuôi & độ dài.
+          {' · '}<a href="/watchlist">Watchlist của tôi →</a>
+        </p>
       </header>
 
       <form className="filters" method="get">

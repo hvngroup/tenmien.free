@@ -1,0 +1,9 @@
+import { createBrowserClient } from '@supabase/ssr';
+
+/** Supabase browser client (login page). Cần NEXT_PUBLIC_* env. */
+export function getSupabaseBrowser() {
+  return createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+}
