@@ -1,6 +1,6 @@
-import { fetchFreed } from './fetch.js';
-import { score } from '../scoring/score.js';
-import { loadDictionaries } from '../scoring/dictionaries.js';
+import { fetchFreed } from './fetch';
+import { score } from '../scoring/score';
+import { loadDictionaries } from '../scoring/dictionaries';
 
 /**
  * Smoke-run thủ công: `bun run poll` (hoặc `npx tsx src/poller/run.ts`).

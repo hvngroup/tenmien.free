@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { score, segment, SCORE_VERSION } from './score.js';
-import { seedDictionaries } from './dictionaries.js';
+import { score, segment, SCORE_VERSION } from './score';
+import { seedDictionaries } from './dictionaries';
 
 const D = seedDictionaries;
 

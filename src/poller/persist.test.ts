@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { getDb, closeDb } from '../db/client.js';
-import { persistRows } from './persist.js';
-import type { FreedDomainRow } from './types.js';
+import { getDb, closeDb } from '../db/client';
+import { persistRows } from './persist';
+import type { FreedDomainRow } from './types';
 
 /**
  * Integration test trên Postgres thật (local docker hoặc DATABASE_URL bất kỳ).

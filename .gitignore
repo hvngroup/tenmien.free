@@ -5,3 +5,8 @@ dist/
 *.log
 .DS_Store
 .gstack/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo

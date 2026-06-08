@@ -1,4 +1,4 @@
-import { type Dictionaries, seedDictionaries } from './dictionaries.js';
+import { type Dictionaries, seedDictionaries } from './dictionaries';
 
 /**
  * Chấm điểm độ hấp dẫn của một tên miền giải phóng (thang 0–100).

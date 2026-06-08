@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import * as schema from './schema.js';
+import * as schema from './schema';
 
 /**
  * Đọc DATABASE_URL qua HÀM (không phải const lúc load module) — prior learning

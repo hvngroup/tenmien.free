@@ -1,9 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { getDb, closeDb } from '../db/client.js';
-import { pollState } from '../db/schema.js';
-import { fetchFreed } from './fetch.js';
-import { persistRows } from './persist.js';
-import type { TableKey } from './types.js';
+import { getDb, closeDb } from '../db/client';
+import { pollState } from '../db/schema';
+import { fetchFreed } from './fetch';
+import { persistRows } from './persist';
+import type { TableKey } from './types';
 
 /**
  * Một vòng poll incremental cho một bảng:

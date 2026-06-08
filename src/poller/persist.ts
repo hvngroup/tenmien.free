@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { getDb } from '../db/client.js';
-import { domains, domainEvents, scores, pollState } from '../db/schema.js';
-import { score } from '../scoring/score.js';
-import { loadDictionaries } from '../scoring/dictionaries.js';
-import type { FreedDomainRow } from './types.js';
-import type { TableKey } from './types.js';
+import { getDb } from '../db/client';
+import { domains, domainEvents, scores, pollState } from '../db/schema';
+import { score } from '../scoring/score';
+import { loadDictionaries } from '../scoring/dictionaries';
+import type { FreedDomainRow } from './types';
+import type { TableKey } from './types';
 
 export interface PersistResult {
   /** Số domain lần đầu thấy (status=freed) — ứng viên alert (rỗng khi cold-start). */

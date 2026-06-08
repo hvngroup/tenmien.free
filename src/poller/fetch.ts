@@ -1,5 +1,5 @@
 import { chromium, type Browser } from 'playwright';
-import { TABLES, type TableKey, type FreedDomainRow } from './types.js';
+import { TABLES, type TableKey, type FreedDomainRow } from './types';
 
 const PAGE_URL = 'https://tenmien.vn/danh-sach-ten-mien-tu-do';
 
