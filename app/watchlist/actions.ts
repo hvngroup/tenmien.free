@@ -1,7 +1,13 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { getCurrentUser } from '../../src/lib/auth';
-import { createSubscription, deleteSubscription, setActive } from '../../src/db/watchlist';
+import {
+  createSubscription,
+  updateSubscription,
+  deleteSubscription,
+  setActive,
+} from '../../src/db/watchlist';
 import type { DomainFilter } from '../../src/core/filter';
 
 function numOrU(v: FormDataEntryValue | null): number | undefined {
@@ -9,10 +15,8 @@ function numOrU(v: FormDataEntryValue | null): number | undefined {
   return s === '' ? undefined : Number(s);
 }
 
-export async function createWatchlistAction(formData: FormData) {
-  const u = await getCurrentUser();
-  if (!u) throw new Error('Chưa đăng nhập');
-
+/** Parse form (dùng chung create + update). */
+function parseForm(formData: FormData): { label: string; filter: DomainFilter; channels: string[] } {
   const tldRaw = String(formData.get('tld') ?? '').trim();
   const kwRaw = String(formData.get('keywords') ?? '').trim();
   const filter: DomainFilter = {
@@ -24,13 +28,24 @@ export async function createWatchlistAction(formData: FormData) {
   };
   const channels = formData.getAll('channels').map(String);
   const label = String(formData.get('label') ?? '').trim() || 'Watchlist';
+  return { label, filter, channels: channels.length ? channels : ['email'] };
+}
 
-  await createSubscription(u.id, {
-    label,
-    filter,
-    channels: channels.length ? channels : ['email'],
-  });
+export async function createWatchlistAction(formData: FormData) {
+  const u = await getCurrentUser();
+  if (!u) throw new Error('Chưa đăng nhập');
+  await createSubscription(u.id, parseForm(formData));
   revalidatePath('/watchlist');
+}
+
+export async function updateWatchlistAction(formData: FormData) {
+  const u = await getCurrentUser();
+  if (!u) throw new Error('Chưa đăng nhập');
+  const id = Number(formData.get('id'));
+  await updateSubscription(u.id, id, parseForm(formData));
+  revalidatePath('/watchlist');
+  revalidatePath(`/watchlist/${id}`);
+  redirect('/watchlist');
 }
 
 export async function deleteWatchlistAction(formData: FormData) {

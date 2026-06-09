@@ -63,8 +63,8 @@ export default async function WatchlistPage() {
         <tbody>
           {subs.map((s) => (
             <tr key={s.id}>
-              <td className="name">{s.label}</td>
-              <td className="why">{filterSummary(s.filter as DomainFilter)}</td>
+              <td className="name"><Link href={`/watchlist/${s.id}`}>{s.label}</Link></td>
+              <td className="why">{filterSummary(s.filter as DomainFilter)} · <Link href={`/watchlist/${s.id}`}>sửa / xem khớp →</Link></td>
               <td className="muted">{(s.channels as string[]).join(', ')}</td>
               <td>
                 <form action={toggleWatchlistAction} style={{ display: 'inline' }}>

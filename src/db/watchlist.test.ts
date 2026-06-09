@@ -4,6 +4,8 @@ import { getDb, closeDb } from './client';
 import {
   ensureUser,
   createSubscription,
+  getSubscription,
+  updateSubscription,
   listSubscriptions,
   deleteSubscription,
   setActive,
@@ -43,6 +45,24 @@ d('watchlist CRUD (integration)', () => {
     expect(await listSubscriptions('u1')).toHaveLength(1);
     await deleteSubscription('u1', id); // đúng owner → xóa
     expect(await listSubscriptions('u1')).toHaveLength(0);
+  });
+
+  it('get + update scoped theo owner', async () => {
+    const s = await createSubscription('u1', { label: 'cũ', filter: { tld: ['vn'] }, channels: ['email'] });
+    // u2 không lấy/sửa được của u1
+    expect(await getSubscription('u2', s.id)).toBeNull();
+    expect(await updateSubscription('u2', s.id, { label: 'hack' })).toBe(0);
+    // u1 sửa được
+    const n = await updateSubscription('u1', s.id, {
+      label: 'mới',
+      filter: { tld: ['com.vn'], minScore: 80 },
+      channels: ['email', 'telegram'],
+    });
+    expect(n).toBe(1);
+    const got = await getSubscription('u1', s.id);
+    expect(got!.label).toBe('mới');
+    expect((got!.filter as any).minScore).toBe(80);
+    expect(got!.channels).toEqual(['email', 'telegram']);
   });
 
   it('toggle active', async () => {
