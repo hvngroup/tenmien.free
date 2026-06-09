@@ -22,7 +22,9 @@ let _sql: ReturnType<typeof postgres> | undefined;
 
 export function getDb() {
   if (!_db) {
-    _sql = postgres(databaseUrl(), { max: 5 });
+    // prepare:false để an toàn với Supabase Transaction Pooler (port 6543, Vercel) — pooler
+    // transaction-mode không giữ prepared statement. Vô hại với session pooler / direct.
+    _sql = postgres(databaseUrl(), { max: 5, prepare: false });
     _db = drizzle(_sql, { schema });
   }
   return _db;

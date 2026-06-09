@@ -2,13 +2,19 @@
 
 Code đã xong (local docker chạy đủ). Các bước còn lại là **cấu hình + secrets**.
 
-## 1. Database → Supabase
-Project: `kulinifidcguqvdjtvwh`.
+## 1. Database → Supabase  ✅ ĐÃ PUSH + SEED + RLS
+Project: `kulinifidcguqvdjtvwh` (region aws-1-us-east-2). 7 bảng đã tạo, RLS bật, seed 336 domain.
+Client đã set `prepare:false` (an toàn transaction pooler).
+
+Connection string (thay PASSWORD = mật khẩu DB của bạn):
 ```bash
-# Supabase → Project Settings → Database → Connection string (URI, dùng pooler)
-export DATABASE_URL='postgresql://postgres.kulinifidcguqvdjtvwh:[PASSWORD]@aws-0-[region].pooler.supabase.com:6543/postgres'
-bun run db:push        # tạo toàn bộ bảng trên Supabase
+# Vercel (serverless, IPv4) → TRANSACTION POOLER, port 6543
+DATABASE_URL='postgresql://postgres.kulinifidcguqvdjtvwh:PASSWORD@aws-1-us-east-2.pooler.supabase.com:6543/postgres'
+# Mac poller (launchd) → SESSION POOLER, port 5432
+DATABASE_URL='postgresql://postgres.kulinifidcguqvdjtvwh:PASSWORD@aws-1-us-east-2.pooler.supabase.com:5432/postgres'
 ```
+(Direct `db.xxx.supabase.co:5432` là IPv6-only — KHÔNG dùng cho Vercel.)
+Push lại khi schema đổi: `DATABASE_URL=<session-pooler> bun run db:push`
 
 ## 2. Supabase Auth (magic link)
 Lấy ở Supabase → Project Settings → API. Thêm vào `.env` (và Vercel env):
