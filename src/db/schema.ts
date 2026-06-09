@@ -43,6 +43,9 @@ export const domains = pgTable(
     firstSeen: timestamp('first_seen', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
     freedAt: timestamp('freed_at', { withTimezone: true }),
+    /** Trạng thái DNS cập nhật mỗi 30' bởi dns-tick: 'taken' (có DNS) | 'available' (chưa có). */
+    dnsStatus: text('dns_status'),
+    dnsCheckedAt: timestamp('dns_checked_at', { withTimezone: true }),
   },
   (t) => ({
     statusScoreIdx: index('domains_status_idx').on(t.status),

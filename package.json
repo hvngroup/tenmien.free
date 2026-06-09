@@ -15,7 +15,8 @@
     "build": "next build",
     "start": "next start",
     "tick": "tsx src/poller/tick.ts",
-    "health": "tsx src/poller/healthcheck.ts"
+    "health": "tsx src/poller/healthcheck.ts",
+    "dns-tick": "tsx src/poller/dns-tick.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.10.3",

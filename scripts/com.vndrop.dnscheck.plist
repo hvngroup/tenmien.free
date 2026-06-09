@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  launchd job cho VNDrop DNS-CHECK — refresh trạng thái "đã đăng ký chưa" của các domain
+  đang freed, MỖI 30 PHÚT. Feed hiện sẵn cái nào đã bị lấy.
+  DNS check chỉ cần internet (không WAF) → chạy đâu cũng được, nhưng để chung Mac cho gọn.
+
+  Cài đặt:
+    1. Sửa /ABS/PATH, BUN_PATH, và DATABASE_URL.
+    2. cp scripts/com.vndrop.dnscheck.plist ~/Library/LaunchAgents/
+    3. launchctl load ~/Library/LaunchAgents/com.vndrop.dnscheck.plist
+    5. Gỡ: launchctl unload ~/Library/LaunchAgents/com.vndrop.dnscheck.plist
+-->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.vndrop.dnscheck</string>
+
+    <key>ProgramArguments</key>
+    <array>
+      <string>BUN_PATH</string>
+      <string>run</string>
+      <string>/ABS/PATH/vndrop/src/poller/dns-tick.ts</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/ABS/PATH/vndrop</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>DATABASE_URL</key>
+      <string>SUPABASE_SESSION_POOLER_CONNECTION_STRING</string>
+    </dict>
+
+    <!-- Mỗi 30 phút. -->
+    <key>StartInterval</key>
+    <integer>1800</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/ABS/PATH/vndrop/dnscheck.log</string>
+    <key>StandardErrorPath</key>
+    <string>/ABS/PATH/vndrop/dnscheck.err.log</string>
+  </dict>
+</plist>

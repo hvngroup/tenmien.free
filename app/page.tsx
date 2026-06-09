@@ -119,7 +119,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                 <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} />
               </td>
               <td>
-                <CheckButton domain={r.name} />
+                <CheckButton domain={r.name} cached={r.dnsStatus} />
               </td>
             </tr>
           ))}

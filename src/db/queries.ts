@@ -22,6 +22,8 @@ export interface FeedRow {
   freedAt: Date | null;
   score: number;
   reasons: { factor: string; points: number; detail?: string }[];
+  dnsStatus: string | null;
+  dnsCheckedAt: Date | null;
 }
 
 /** Danh sách domain đã chấm điểm cho feed, áp filter + sort. */
@@ -44,6 +46,8 @@ export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
       freedAt: domains.freedAt,
       score: scores.score,
       reasons: scores.reasons,
+      dnsStatus: domains.dnsStatus,
+      dnsCheckedAt: domains.dnsCheckedAt,
     })
     .from(domains)
     .innerJoin(scores, eq(scores.name, domains.name))
