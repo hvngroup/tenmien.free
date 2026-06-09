@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   launchd job cho VNDrop POLLER — poll list freed + match + gửi alert.
-  Chạy MỖI NGÀY 1 LẦN lúc 00:00 GIỜ VIỆT NAM (VNNIC batch list theo ngày).
-  Chạy trên Mac (IP dân dụng) để tránh WAF block datacenter.
+  Chạy MỖI NGÀY 1 LẦN lúc 18:00 GIỜ LOCAL (mốc đã chốt: 6 giờ tối Mỹ — quan sát thấy
+  batch ngày của VNNIC đã có trước giờ này). Chạy trên Mac (IP dân dụng) tránh WAF.
 
-  ⚠️ StartCalendarInterval theo GIỜ LOCAL của Mac. Job này đặt Hour=0 → chạy lúc nửa đêm
-     theo múi giờ Mac. Nếu Mac đang để múi giờ Việt Nam (GMT+7) thì đúng 00:00 VN.
-     Nếu Mac để UTC, đổi Hour thành 17 (17:00 UTC = 00:00 VN).
+  ⚠️ StartCalendarInterval theo GIỜ LOCAL của Mac (không phải VN). Quan sát: VNNIC populate
+     list freed của ngày vào ~sáng VN; poll buổi tối Mỹ là chắc chắn có batch.
+     Đổi Hour nếu muốn giờ khác / nếu đổi múi giờ máy.
 
   Cài đặt:
     1. Sửa /ABS/PATH, BUN_PATH (which bun), và env bên dưới.
@@ -40,11 +40,11 @@
       <string>https://hc-ping.com/YOUR_UUID</string>
     </dict>
 
-    <!-- Mỗi ngày 00:00 giờ local Mac (= 00:00 VN nếu Mac để GMT+7). -->
+    <!-- Mỗi ngày 18:00 giờ local Mac (6 giờ tối). -->
     <key>StartCalendarInterval</key>
     <dict>
       <key>Hour</key>
-      <integer>0</integer>
+      <integer>18</integer>
       <key>Minute</key>
       <integer>0</integer>
     </dict>
