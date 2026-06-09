@@ -8,7 +8,8 @@ import { closeDb } from '../db/client';
  */
 async function main() {
   const ts = new Date().toISOString();
-  const r = await runDnsCheck({ limit: 2000 });
+  // limit cao để phủ hết tập (~15k); ưu tiên cái lâu chưa check nhất (oldest-first).
+  const r = await runDnsCheck({ limit: 20000, concurrency: 30 });
   console.log(`[dns-tick ${ts}] checked=${r.checked} taken=${r.taken} available=${r.available}`);
 }
 

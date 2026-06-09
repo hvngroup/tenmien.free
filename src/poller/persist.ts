@@ -1,10 +1,18 @@
-import { sql } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import { domains, domainEvents, scores, pollState } from '../db/schema';
 import { score } from '../scoring/score';
 import { loadDictionaries } from '../scoring/dictionaries';
 import type { FreedDomainRow } from './types';
 import type { TableKey } from './types';
+
+const CHUNK = 500; // tránh giới hạn param của postgres
+
+function chunk<T>(arr: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+  return out;
+}
 
 export interface PersistResult {
   /** Số domain lần đầu thấy (status=freed) — ứng viên alert (rỗng khi cold-start). */
@@ -44,63 +52,67 @@ export async function persistRows(
   // maxSourceId===0 làm tín hiệu (sẽ nhầm khi reset thủ công / poll lại).
   const coldStart = stateRow.length === 0;
 
-  const newDomains: FreedDomainRow[] = [];
-  let updated = 0;
   let maxSourceId = stateRow[0]?.maxSourceId ?? 0;
+  for (const r of rows) maxSourceId = Math.max(maxSourceId, r.id);
 
+  // Dedup theo name trong cùng lô (list có thể trùng) — giữ id cao nhất.
+  const byName = new Map<string, FreedDomainRow>();
   for (const r of rows) {
-    maxSourceId = Math.max(maxSourceId, r.id);
+    const prev = byName.get(r.domainName);
+    if (!prev || r.id > prev.id) byName.set(r.domainName, r);
+  }
+  const uniqueRows = [...byName.values()];
 
-    // Đã tồn tại domain này chưa?
-    const existing = await db
-      .select({ name: domains.name })
-      .from(domains)
-      .where(sql`${domains.name} = ${r.domainName}`);
+  // Bulk: tên nào đã có trong DB?
+  const existing = new Set<string>();
+  for (const c of chunk(uniqueRows.map((r) => r.domainName), CHUNK)) {
+    const found = await db.select({ name: domains.name }).from(domains).where(inArray(domains.name, c));
+    for (const x of found) existing.add(x.name);
+  }
 
-    if (existing.length === 0) {
-      // Domain mới
-      await db.insert(domains).values({
+  const newRows = uniqueRows.filter((r) => !existing.has(r.domainName));
+  const knownRows = uniqueRows.filter((r) => existing.has(r.domainName));
+
+  // Bulk insert domain mới + events + scores (theo lô).
+  for (const c of chunk(newRows, CHUNK)) {
+    await db.insert(domains).values(
+      c.map((r) => ({
         name: r.domainName,
         label: r.domainLabel,
         tldType: r.sldName,
         length: r.domainLabel.length,
         ageYears: r.domainAge,
-        status: 'freed',
+        status: 'freed' as const,
         sourceId: r.id,
         freedAt: new Date(r.creationTime),
-      });
-      await db.insert(domainEvents).values({
-        name: r.domainName,
-        eventType: 'freed',
-        revokeDate: r.deletedDate,
-        sourceId: r.id,
-      });
-      const s = score({ label: r.domainLabel, sld: r.sldName, ageYears: r.domainAge }, dicts);
-      await db.insert(scores).values({
-        name: r.domainName,
-        score: s.score,
-        scoreVersion: s.version,
-        reasons: s.reasons,
-      });
-      if (!coldStart) newDomains.push(r); // cold-start: seed im lặng
-    } else {
-      // Đã biết → cập nhật last_seen + source_id
-      await db
-        .update(domains)
-        .set({ lastSeenAt: new Date(), sourceId: r.id })
-        .where(sql`${domains.name} = ${r.domainName}`);
-      updated++;
-    }
+      })),
+    ).onConflictDoNothing();
+    await db.insert(domainEvents).values(
+      c.map((r) => ({ name: r.domainName, eventType: 'freed' as const, revokeDate: r.deletedDate, sourceId: r.id })),
+    );
+    await db.insert(scores).values(
+      c.map((r) => {
+        const s = score({ label: r.domainLabel, sld: r.sldName, ageYears: r.domainAge }, dicts);
+        return { name: r.domainName, score: s.score, scoreVersion: s.version, reasons: s.reasons };
+      }),
+    ).onConflictDoNothing();
   }
 
-  // cập nhật poll_state
+  // Bulk update last_seen cho domain đã biết (theo lô).
+  const now = new Date();
+  for (const c of chunk(knownRows.map((r) => r.domainName), CHUNK)) {
+    await db.update(domains).set({ lastSeenAt: now }).where(inArray(domains.name, c));
+  }
+
   await db
     .insert(pollState)
-    .values({ tableKey, maxSourceId, lastPollAt: new Date() })
-    .onConflictDoUpdate({
-      target: pollState.tableKey,
-      set: { maxSourceId, lastPollAt: new Date() },
-    });
+    .values({ tableKey, maxSourceId, lastPollAt: now })
+    .onConflictDoUpdate({ target: pollState.tableKey, set: { maxSourceId, lastPollAt: now } });
 
-  return { newDomains, updated, coldStart, maxSourceId };
+  return {
+    newDomains: coldStart ? [] : newRows, // cold-start: seed im lặng
+    updated: knownRows.length,
+    coldStart,
+    maxSourceId,
+  };
 }

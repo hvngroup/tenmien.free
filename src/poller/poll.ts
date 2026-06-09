@@ -36,11 +36,13 @@ export async function pollOnce(table: TableKey, opts: { maxRows?: number } = {})
   return { fetched: rows.length, queued, ...res };
 }
 
-// Chạy trực tiếp: `bun run src/poller/poll.ts [today|last30]`
+// Chạy trực tiếp: `bun run src/poller/poll.ts [today|last30] [maxRows]`
+// Backfill 30 ngày: `bun run src/poller/poll.ts last30 20000`
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
   const table = (process.argv[2] as TableKey) ?? 'today';
-  pollOnce(table)
+  const maxRows = process.argv[3] ? Number(process.argv[3]) : undefined;
+  pollOnce(table, { maxRows })
     .then((r) => {
       console.log(`[poll:${table}]`, {
         fetched: r.fetched,

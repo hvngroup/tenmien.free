@@ -75,9 +75,11 @@ export async function fetchFreed(
         const drawOnce = () =>
           new Promise<void>((resolve) => dt.one('draw', () => resolve()));
 
-        // Sắp xếp theo deletedDate (cột 2) giảm dần + 100 dòng/trang, nạp lại từ trang 0.
+        // Sắp xếp theo domainName (cột 0, DUY NHẤT) → pagination ỔN ĐỊNH, không trùng/sót.
+        // (deletedDate chỉ tới ngày, nhiều dòng cùng ngày → thứ tự không ổn định giữa các
+        // trang → đọc trùng + thiếu. Lọc id>sinceId vẫn hoạt động sau khi đọc.)
         dt.page.len(100);
-        dt.order([2, 'desc']);
+        dt.order([0, 'asc']);
         const firstDraw = drawOnce();
         dt.ajax.reload(null, true);
         await firstDraw;
