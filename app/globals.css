@@ -52,3 +52,35 @@ td.score { font-variant-numeric: tabular-nums; font-weight: 700; }
 .why { color: var(--muted); font-size: 11px; }
 .muted { color: var(--muted); }
 .count { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+
+/* "vì sao" trigger + popup */
+.why-trigger {
+  background: none; border: none; color: var(--muted); font: inherit; font-size: 11px;
+  cursor: pointer; text-align: left; padding: 0; text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+.why-trigger:hover { color: var(--text); }
+.why-i { opacity: 0.6; }
+.why-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.why-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  max-width: 460px; width: 100%; max-height: 80vh; overflow: auto; padding: 16px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+}
+.why-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.why-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; }
+.why-close:hover { color: var(--text); }
+.why-table { width: 100%; }
+.why-table td { border-bottom: 1px solid var(--line); padding: 10px 6px; vertical-align: top; }
+.why-pts {
+  width: 44px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent);
+}
+.why-zero { opacity: 0.45; }
+.why-zero .why-pts { color: var(--muted); }
+.why-label { font-weight: 600; }
+.why-detail { color: var(--accent); font-size: 12px; margin: 2px 0; }
+.why-explain { color: var(--muted); font-size: 12px; }
+.why-foot { color: var(--muted); font-size: 11px; margin-top: 12px; text-align: center; }

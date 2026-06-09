@@ -1,5 +1,6 @@
 import { listDomains, tldFacets, type FeedFilter } from '../src/db/queries';
 import { RegisterButton } from './RegisterButton';
+import { WhyButton } from './WhyButton';
 
 export const dynamic = 'force-dynamic'; // luôn đọc DB mới
 
@@ -103,29 +104,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
-            const why = (r.reasons ?? [])
-              .filter((x) => x.points > 0)
-              .map((x) => `${x.factor}+${x.points}`)
-              .join(' ');
-            return (
-              <tr key={r.name}>
-                <td className="score">
-                  {r.score}
-                  <span className="bar" style={{ width: `${r.score / 2}px` }} />
-                </td>
-                <td>
-                  <span className="name">{r.label}</span>
-                  <span className="tld">.{r.tldType}</span>
-                </td>
-                <td className="muted">{r.ageYears}y</td>
-                <td className="why">{why}</td>
-                <td>
-                  <RegisterButton domain={r.name} />
-                </td>
-              </tr>
-            );
-          })}
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <td className="score">
+                {r.score}
+                <span className="bar" style={{ width: `${r.score / 2}px` }} />
+              </td>
+              <td>
+                <span className="name">{r.label}</span>
+                <span className="tld">.{r.tldType}</span>
+              </td>
+              <td className="muted">{r.ageYears}y</td>
+              <td className="why">
+                <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} />
+              </td>
+              <td>
+                <RegisterButton domain={r.name} />
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
