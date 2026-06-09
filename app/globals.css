@@ -33,8 +33,7 @@ header.top p { color: var(--muted); margin: 0 0 20px; font-size: 13px; }
 }
 .chip.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
 .chip.chip-red { background: #3d1f1f; border-color: #f85149; color: #f85149; cursor: pointer; }
-.chip.on a { color: var(--accent); text-decoration: underline; }
-.chip-inline { background: none; border: none; color: var(--accent); font: inherit; cursor: pointer; padding: 0; }
+button.chip.on { cursor: pointer; }
 .filters input, .filters select {
   background: var(--bg); border: 1px solid var(--line); color: var(--text);
   border-radius: 6px; padding: 4px 8px; font-size: 12px; width: 64px;

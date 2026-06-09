@@ -60,12 +60,13 @@ export function CheckButton({
       );
     case 'available':
       return (
-        <span className="chip on" title="Chưa có DNS — có thể còn trống · bấm whois để check lại">
-          <button className="chip-inline" onClick={check}>✓ có thể trống</button>{' · '}
-          <a href="https://tenmien.vn/dang-ky-ten-mien" target="_blank" rel="noopener noreferrer">
-            đăng ký
-          </a>
-        </span>
+        <button
+          className="chip on"
+          onClick={check}
+          title={state.live ? 'Đã check live · bấm để check lại' : 'Theo DNS gần nhất · bấm để check lại'}
+        >
+          ✓ có thể trống
+        </button>
       );
     case 'error':
       return (
