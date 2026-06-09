@@ -89,6 +89,27 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 .why-trigger{background:none;border:none;color:var(--muted2);font:inherit;cursor:pointer;padding:0}
 .why-trigger:hover{color:var(--text)}
 
+/* Watchlist */
+.wl-form{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:8px}
+.wl-form input{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:8px 10px;font-size:13px}
+.wl-label{font-size:14px!important}
+.wl-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.wl-grid label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px}
+.wl-channels{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.wl-channels label{color:var(--muted);font-size:13px}
+.wl-channels .btn{margin-left:auto}
+.wl-card{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 8px;border-bottom:1px solid var(--line)}
+.wl-card:hover{background:var(--panel)}
+.wl-name{font-size:16px;font-weight:700}
+.wl-crit{font-size:13px;margin-top:2px}
+.wl-actions{display:flex;gap:10px;align-items:center}
+.wl-ch{font-size:12px}
+@media(max-width:680px){
+  .wl-grid{grid-template-columns:repeat(2,1fr)}
+  .wl-card{flex-direction:column;align-items:flex-start;gap:10px}
+  .checker-form{flex-direction:column}
+}
+
 /* Domain checker */
 .checker{max-width:640px}
 .checker-form{display:flex;gap:8px}
