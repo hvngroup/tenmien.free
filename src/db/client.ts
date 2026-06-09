@@ -17,24 +17,28 @@ function databaseUrl(): string {
   return url;
 }
 
-let _db: ReturnType<typeof drizzle<typeof schema>> | undefined;
-let _sql: ReturnType<typeof postgres> | undefined;
+// Cache pool trên globalThis: Next.js dev HMR nạp lại module liên tục → nếu giữ pool ở
+// module-scope sẽ tạo pool mới mỗi lần → rò connection → cạn pooler. globalThis sống qua HMR.
+const g = globalThis as unknown as {
+  __vndropSql?: ReturnType<typeof postgres>;
+  __vndropDb?: ReturnType<typeof drizzle<typeof schema>>;
+};
 
 export function getDb() {
-  if (!_db) {
-    // prepare:false để an toàn với Supabase Transaction Pooler (port 6543, Vercel) — pooler
-    // transaction-mode không giữ prepared statement. Vô hại với session pooler / direct.
-    _sql = postgres(databaseUrl(), { max: 5, prepare: false });
-    _db = drizzle(_sql, { schema });
+  if (!g.__vndropDb) {
+    // prepare:false để an toàn với Supabase Transaction Pooler (port 6543, dùng cho web/Vercel)
+    // — transaction-mode không giữ prepared statement. Vô hại với session pooler / direct.
+    g.__vndropSql = postgres(databaseUrl(), { max: 3, prepare: false });
+    g.__vndropDb = drizzle(g.__vndropSql, { schema });
   }
-  return _db;
+  return g.__vndropDb;
 }
 
 /** Đóng connection pool (dùng ở cuối script/test). */
 export async function closeDb() {
-  await _sql?.end();
-  _sql = undefined;
-  _db = undefined;
+  await g.__vndropSql?.end();
+  g.__vndropSql = undefined;
+  g.__vndropDb = undefined;
 }
 
 export { schema };

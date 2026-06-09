@@ -1,5 +1,5 @@
 import { listDomains, tldFacets, type FeedFilter } from '../src/db/queries';
-import { RegisterButton } from './RegisterButton';
+import { CheckButton } from './CheckButton';
 import { WhyButton } from './WhyButton';
 
 export const dynamic = 'force-dynamic'; // luôn đọc DB mới
@@ -119,7 +119,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                 <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} />
               </td>
               <td>
-                <RegisterButton domain={r.name} />
+                <CheckButton domain={r.name} />
               </td>
             </tr>
           ))}

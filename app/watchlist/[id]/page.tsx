@@ -4,7 +4,7 @@ import { getSubscription } from '../../../src/db/watchlist';
 import { listDomains } from '../../../src/db/queries';
 import { matchesFilter, type DomainFilter } from '../../../src/core/filter';
 import { updateWatchlistAction } from '../actions';
-import { RegisterButton } from '../../RegisterButton';
+import { CheckButton } from '../../CheckButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,7 +86,7 @@ export default async function WatchlistDetail({ params }: { params: Promise<{ id
               <td className="score">{r.score}<span className="bar" style={{ width: `${r.score / 2}px` }} /></td>
               <td><span className="name">{r.label}</span><span className="tld">.{r.tldType}</span></td>
               <td className="muted">{r.ageYears}y</td>
-              <td><RegisterButton domain={r.name} /></td>
+              <td><CheckButton domain={r.name} /></td>
             </tr>
           ))}
         </tbody>
