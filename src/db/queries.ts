@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, inArray, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import { getDb } from './client';
 import { domains, scores } from './schema';
 
@@ -7,7 +7,8 @@ export interface FeedFilter {
   minLen?: number;
   maxLen?: number;
   minScore?: number;
-  q?: string; // keyword trong tên
+  q?: string; // keyword trong tên (1 chuỗi)
+  keywords?: string[]; // khớp nếu tên chứa BẤT KỲ keyword (OR) — dùng cho watchlist
   dnsStatus?: 'taken' | 'available'; // lọc theo trạng thái đăng ký
   since?: 'today' | '7d'; // khoảng thời gian free (mặc định: tất cả 30 ngày)
   sort?: 'score' | 'newest' | 'age';
@@ -36,6 +37,11 @@ function buildConds(f: FeedFilter) {
   if (f.maxLen != null) conds.push(lte(domains.length, f.maxLen));
   if (f.minScore != null) conds.push(gte(scores.score, f.minScore));
   if (f.q) conds.push(ilike(domains.name, `%${f.q}%`));
+  if (f.keywords?.length) {
+    const ors = f.keywords.map((k) => ilike(domains.name, `%${k}%`));
+    const cond = or(...ors);
+    if (cond) conds.push(cond);
+  }
   if (f.dnsStatus) conds.push(eq(domains.dnsStatus, f.dnsStatus));
   // Khoảng thời gian free theo GIỜ VIỆT NAM (Asia/Ho_Chi_Minh).
   if (f.since === 'today') {

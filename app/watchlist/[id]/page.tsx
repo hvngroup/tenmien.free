@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getCurrentUser } from '../../../src/lib/auth';
 import { getSubscription } from '../../../src/db/watchlist';
 import { listDomains } from '../../../src/db/queries';
-import { matchesFilter, type DomainFilter } from '../../../src/core/filter';
+import type { DomainFilter } from '../../../src/core/filter';
 import { updateWatchlistAction } from '../actions';
 import { CheckButton } from '../../CheckButton';
 
@@ -35,19 +35,17 @@ export default async function WatchlistDetail({ params }: { params: Promise<{ id
   const ch = sub.channels as string[];
 
   // Domain đang khớp: query SQL theo tld/len/score, rồi lọc keywords in-memory cho chính xác.
-  const candidates = await listDomains({
+  // Lọc TRỰC TIẾP trong SQL (kể cả keywords) — không lấy top-200 rồi lọc in-memory
+  // (sẽ sót: domain khớp keyword nhưng điểm thấp không lọt top-200).
+  const matching = await listDomains({
     tld: f.tld,
     minLen: f.minLen,
     maxLen: f.maxLen,
     minScore: f.minScore,
+    keywords: f.keywords,
     sort: 'score',
     limit: 200,
   });
-  const matching = f.keywords?.length
-    ? candidates.filter((c) =>
-        matchesFilter({ name: c.name, tldType: c.tldType, length: c.length, score: c.score }, f),
-      )
-    : candidates;
 
   return (
     <div className="wrap">
