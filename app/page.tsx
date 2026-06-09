@@ -2,13 +2,21 @@ import { listDomains, countDomains, tldFacets, type FeedFilter } from '../src/db
 import { CheckButton } from './CheckButton';
 import { WhyButton } from './WhyButton';
 
-export const dynamic = 'force-dynamic'; // luôn đọc DB mới
+export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 50;
 type SP = Record<string, string | string[] | undefined>;
 
 function str(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
+}
+function fmtDate(d: Date | null): string {
+  if (!d) return '';
+  const x = new Date(d);
+  return `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
+}
+function tier(s: number): 'hi' | 'mid' | 'lo' {
+  return s >= 70 ? 'hi' : s >= 40 ? 'mid' : 'lo';
 }
 
 function parseFilter(sp: SP): FeedFilter {
@@ -30,21 +38,13 @@ function parseFilter(sp: SP): FeedFilter {
 }
 
 const HREF_KEYS = ['tld', 'minLen', 'maxLen', 'minScore', 'q', 'dns', 'since', 'sort', 'page'] as const;
-
-function fmtDate(d: Date | null): string {
-  if (!d) return '';
-  const x = new Date(d);
-  return `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
-}
-
-/** Build URL giữ nguyên param hiện tại + ghi đè (undefined = bỏ param). Shareable. */
-function buildHref(sp: SP, overrides: Partial<Record<(typeof HREF_KEYS)[number], string | undefined>>): string {
-  const params = new URLSearchParams();
+function buildHref(sp: SP, o: Partial<Record<(typeof HREF_KEYS)[number], string | undefined>>): string {
+  const p = new URLSearchParams();
   for (const k of HREF_KEYS) {
-    const v = k in overrides ? overrides[k] : str(sp[k]);
-    if (v) params.set(k, v);
+    const v = k in o ? o[k] : str(sp[k]);
+    if (v) p.set(k, v);
   }
-  const qs = params.toString();
+  const qs = p.toString();
   return qs ? `/?${qs}` : '/';
 }
 
@@ -54,154 +54,144 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   const page = Math.max(1, Number(str(sp.page) ?? 1) || 1);
   const offset = (page - 1) * PAGE_SIZE;
 
-  const [rows, total, facets] = await Promise.all([
+  const [rows, total, facets, todayCount] = await Promise.all([
     listDomains({ ...f, limit: PAGE_SIZE, offset }),
     countDomains(f),
     tldFacets(),
+    countDomains({ since: 'today' }),
   ]);
   const active = new Set(f.tld ?? []);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + rows.length, total);
+  const advActive = !!(f.tld?.length || f.minLen != null || f.maxLen != null || f.minScore != null);
 
-  const dnsTabs: { key: string | undefined; label: string }[] = [
-    { key: undefined, label: 'tất cả' },
-    { key: 'available', label: 'chưa đăng ký' },
-    { key: 'taken', label: 'đã đăng ký' },
-  ];
-  const sinceTabs: { key: string | undefined; label: string }[] = [
+  const sinceTabs = [
     { key: 'today', label: 'hôm nay' },
     { key: '7d', label: '7 ngày' },
     { key: undefined, label: '30 ngày' },
-  ];
+  ] as const;
+  const statusTabs = [
+    { key: undefined, label: 'tất cả' },
+    { key: 'available', label: 'còn trống' },
+    { key: 'taken', label: 'đã đăng ký' },
+  ] as const;
+  const sinceLabel = f.since === 'today' ? 'hôm nay' : f.since === '7d' ? '7 ngày qua' : '30 ngày qua';
 
   return (
     <div className="wrap">
-      <header className="top">
-        <h1>VNDrop</h1>
-        <p>
-          Tên miền .vn vừa được giải phóng từ VNNIC, đã chấm điểm. Lọc theo đuôi, độ dài, trạng thái.
-          {' · '}<a href="/watchlist">Watchlist của tôi →</a>
-        </p>
-      </header>
-
-      <form className="filters" method="get">
-        <div className="grp">
-          {facets.slice(0, 8).map((fc) => {
-            const cur = new Set(f.tld ?? []);
-            cur.has(fc.tld) ? cur.delete(fc.tld) : cur.add(fc.tld);
-            return (
-              <a
-                key={fc.tld}
-                className={`chip${active.has(fc.tld) ? ' on' : ''}`}
-                href={buildHref(sp, { tld: cur.size ? [...cur].join(',') : undefined, page: undefined })}
-              >
-                .{fc.tld} <span className="muted">{fc.n}</span>
-              </a>
-            );
-          })}
+      <div className="head">
+        <div>
+          <div className="brand">VN<span className="dot">Drop</span></div>
+          <div className="sub">Tên miền .vn vừa giải phóng từ VNNIC, đã chấm điểm tự động.</div>
         </div>
+        <div className="headcta">
+          <a className="btn" href="/watchlist">★ Watchlist</a>
+          <a className="btn primary" href="/login">Đăng nhập</a>
+        </div>
+      </div>
+
+      <div className="hero">
+        <div className="big">{total.toLocaleString('vi-VN')} <small>tên miền</small></div>
+        {todayCount > 0 ? <span className="today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</span> : null}
+      </div>
+
+      {/* Toolbar: search + date window + sort. Advanced filters collapsed below. */}
+      <form className="toolbar" method="get">
+        <div className="search">
+          <span className="ico">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+          </span>
+          <input name="q" placeholder="Tìm tên miền hoặc từ khóa…" defaultValue={str(sp.q) ?? ''} />
+        </div>
+        <div className="seg">
+          {sinceTabs.map((t) => (
+            <a key={t.label} className={(f.since ?? undefined) === t.key ? 'on' : ''} href={buildHref(sp, { since: t.key, page: undefined })}>{t.label}</a>
+          ))}
+        </div>
+        <select className="sortsel" name="sort" defaultValue={f.sort}>
+          <option value="score">Điểm cao nhất</option>
+          <option value="age">Tuổi cao</option>
+          <option value="newest">Mới nhất</option>
+        </select>
+        {/* preserve active filters across search/sort submit */}
         {f.tld?.length ? <input type="hidden" name="tld" value={f.tld.join(',')} /> : null}
         {f.dnsStatus ? <input type="hidden" name="dns" value={f.dnsStatus} /> : null}
         {f.since ? <input type="hidden" name="since" value={f.since} /> : null}
-        <div className="grp">
-          <label>độ dài</label>
-          <input name="minLen" type="number" min={1} placeholder="min" defaultValue={str(sp.minLen) ?? ''} />
-          <span className="muted">–</span>
-          <input name="maxLen" type="number" min={1} placeholder="max" defaultValue={str(sp.maxLen) ?? ''} />
-        </div>
-        <div className="grp">
-          <label>điểm ≥</label>
-          <input name="minScore" type="number" min={0} max={100} placeholder="0" defaultValue={str(sp.minScore) ?? ''} />
-        </div>
-        <div className="grp">
-          <input className="q" name="q" placeholder="từ khóa…" defaultValue={str(sp.q) ?? ''} />
-        </div>
-        <div className="grp">
-          <label>sắp xếp</label>
-          <select name="sort" defaultValue={f.sort}>
-            <option value="score">điểm cao</option>
-            <option value="age">tuổi cao</option>
-            <option value="newest">mới nhất</option>
-          </select>
-        </div>
-        <button className="go" type="submit">Lọc</button>
+        <button className="go" type="submit" style={{ padding: '9px 14px' }}>Tìm</button>
       </form>
 
-      {/* Lọc theo khoảng thời gian free + trạng thái đăng ký */}
-      <div className="grp" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
-        <label>giải phóng</label>
-        {sinceTabs.map((t) => (
-          <a
-            key={t.label}
-            className={`chip${(f.since ?? undefined) === t.key ? ' on' : ''}`}
-            href={buildHref(sp, { since: t.key, page: undefined })}
-          >
-            {t.label}
-          </a>
-        ))}
-        <span style={{ width: 16 }} />
-        <label>trạng thái</label>
-        {dnsTabs.map((t) => (
-          <a
-            key={t.label}
-            className={`chip${(f.dnsStatus ?? undefined) === t.key ? ' on' : ''}`}
-            href={buildHref(sp, { dns: t.key, page: undefined })}
-          >
-            {t.label}
-          </a>
-        ))}
-      </div>
+      <details className="adv" open={advActive}>
+        <summary>⚙ Bộ lọc nâng cao{advActive ? ' (đang bật)' : ''}</summary>
+        <form className="advbody" method="get">
+          <div className="chiprow">
+            {facets.slice(0, 8).map((fc) => {
+              const cur = new Set(f.tld ?? []);
+              cur.has(fc.tld) ? cur.delete(fc.tld) : cur.add(fc.tld);
+              return (
+                <a key={fc.tld} className={`chip${active.has(fc.tld) ? ' on' : ''}`} href={buildHref(sp, { tld: cur.size ? [...cur].join(',') : undefined, page: undefined })}>
+                  .{fc.tld} <span className="muted">{fc.n}</span>
+                </a>
+              );
+            })}
+          </div>
+          <div className="grp"><label>độ dài</label>
+            <input name="minLen" type="number" min={1} placeholder="min" defaultValue={str(sp.minLen) ?? ''} />
+            <span className="muted">–</span>
+            <input name="maxLen" type="number" min={1} placeholder="max" defaultValue={str(sp.maxLen) ?? ''} />
+          </div>
+          <div className="grp"><label>điểm ≥</label><input name="minScore" type="number" min={0} max={100} placeholder="0" defaultValue={str(sp.minScore) ?? ''} /></div>
+          {f.tld?.length ? <input type="hidden" name="tld" value={f.tld.join(',')} /> : null}
+          {f.dnsStatus ? <input type="hidden" name="dns" value={f.dnsStatus} /> : null}
+          {f.since ? <input type="hidden" name="since" value={f.since} /> : null}
+          {str(sp.q) ? <input type="hidden" name="q" value={str(sp.q)} /> : null}
+          {f.sort !== 'score' ? <input type="hidden" name="sort" value={f.sort} /> : null}
+          <button className="go" type="submit">Áp dụng</button>
+        </form>
+      </details>
 
-      <div className="count">
-        <b>{total.toLocaleString('vi-VN')}</b> tên miền · hiển thị {from}–{to} · trang {page}/{totalPages} ·{' '}
-        {f.sort === 'newest' ? 'mới nhất' : f.sort === 'age' ? 'tuổi cao nhất' : 'điểm cao nhất'}
-      </div>
-
-      <table>
-        <thead>
-          <tr>
-            <th style={{ width: 40 }}>#</th>
-            <th>tên miền</th>
-            <th style={{ width: 60 }}>tuổi</th>
-            <th style={{ width: 44 }}>điểm</th>
-            <th>vì sao</th>
-            <th style={{ width: 130 }}>trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.name}>
-              <td className="muted">{offset + i + 1}</td>
-              <td>
-                <span className="name">{r.label}</span>
-                <span className="tld">.{r.tldType}</span>
-                <span className="freed-date"> · free {fmtDate(r.freedAt)}</span>
-              </td>
-              <td className="muted">{r.ageYears}y</td>
-              <td className="score">
-                {r.score}
-                <span className="bar" style={{ width: `${r.score / 2}px` }} />
-              </td>
-              <td className="why">
-                <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} />
-              </td>
-              <td>
-                <CheckButton domain={r.name} cached={r.dnsStatus} />
-              </td>
-            </tr>
+      <div className="metarow">
+        <div>Hiển thị <b>{from}–{to}</b> trong <b>{total.toLocaleString('vi-VN')}</b> tên miền · {sinceLabel} · trang {page}/{totalPages}</div>
+        <div className="statustabs">
+          {statusTabs.map((t) => (
+            <a key={t.label} className={(f.dnsStatus ?? undefined) === t.key ? 'on' : ''} href={buildHref(sp, { dns: t.key, page: undefined })}>{t.label}</a>
           ))}
-          {rows.length === 0 ? (
-            <tr><td colSpan={6} className="muted" style={{ padding: 24, textAlign: 'center' }}>Không có tên miền nào khớp.</td></tr>
-          ) : null}
-        </tbody>
-      </table>
+        </div>
+      </div>
+
+      <div className="list">
+        {rows.map((r, i) => {
+          const tr = tier(r.score);
+          return (
+            <div className="row" key={r.name}>
+              <div className="idx">{offset + i + 1}</div>
+              <div className="dom">
+                <div className="name">{r.label}<span className="tld">.{r.tldType}</span></div>
+                <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>
+              </div>
+              <div className="age">{r.ageYears}y</div>
+              <div className="score">
+                <div className="num">
+                  <span className={`t-${tr}`}>{r.score}</span>
+                  <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
+                </div>
+                <div className="bar"><i className={`bar-${tr}`} style={{ width: `${r.score}%` }} /></div>
+              </div>
+              <div className="act">
+                <CheckButton domain={r.name} cached={r.dnsStatus} />
+                <a className="iconbtn" href="/watchlist" title="Thêm vào watchlist">★</a>
+              </div>
+            </div>
+          );
+        })}
+        {rows.length === 0 ? <div className="muted" style={{ padding: 32, textAlign: 'center' }}>Không có tên miền nào khớp.</div> : null}
+      </div>
 
       {totalPages > 1 ? (
         <div className="pager">
-          {page > 1 ? <a className="chip" href={buildHref(sp, { page: String(page - 1) })}>← trước</a> : <span className="chip muted">← trước</span>}
-          <span className="muted">trang {page} / {totalPages}</span>
-          {page < totalPages ? <a className="chip" href={buildHref(sp, { page: String(page + 1) })}>sau →</a> : <span className="chip muted">sau →</span>}
+          {page > 1 ? <a className="btn" href={buildHref(sp, { page: String(page - 1) })}>← trước</a> : <span className="btn off">← trước</span>}
+          <span>trang {page} / {totalPages}</span>
+          {page < totalPages ? <a className="btn" href={buildHref(sp, { page: String(page + 1) })}>sau →</a> : <span className="btn off">sau →</span>}
         </div>
       ) : null}
     </div>

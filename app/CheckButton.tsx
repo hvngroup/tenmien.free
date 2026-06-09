@@ -43,21 +43,21 @@ export function CheckButton({
   switch (state.s) {
     case 'idle':
       return (
-        <button className="chip" onClick={check} title={`Check ${domain} đã đăng ký chưa (DNS)`}>
-          check
+        <button className="pill unknown" onClick={check} title={`Check ${domain} đã đăng ký chưa (DNS)`}>
+          whois?
         </button>
       );
     case 'loading':
-      return <span className="chip muted">đang check…</span>;
+      return <span className="pill unknown">đang check…</span>;
     case 'taken':
       return (
         <span className="status-cell">
           <button
-            className="chip chip-red"
+            className="pill taken"
             onClick={check}
             title={state.live ? 'Đã check live · bấm để check lại' : 'Theo DNS gần nhất · bấm để check lại'}
           >
-            ❌ đã đăng ký
+            ● đã đăng ký
           </button>
           <WhoisModal domain={domain} />
         </span>
@@ -65,16 +65,16 @@ export function CheckButton({
     case 'available':
       return (
         <button
-          className="chip on"
+          className="pill free"
           onClick={check}
           title={state.live ? 'Đã check live · bấm để check lại' : 'Theo DNS gần nhất · bấm để check lại'}
         >
-          ✓ có thể trống
+          ● còn trống
         </button>
       );
     case 'error':
       return (
-        <button className="chip" onClick={check}>
+        <button className="pill unknown" onClick={check}>
           lỗi · thử lại
         </button>
       );

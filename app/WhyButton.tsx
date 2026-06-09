@@ -49,10 +49,12 @@ export function WhyButton({
   name,
   score,
   reasons,
+  compact,
 }: {
   name: string;
   score: number;
   reasons: Reason[];
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const summary = reasons
@@ -63,7 +65,7 @@ export function WhyButton({
   return (
     <>
       <button className="why-trigger" onClick={() => setOpen(true)} title="Vì sao điểm này?">
-        {summary || '—'} <span className="why-i">ⓘ</span>
+        {compact ? 'ⓘ' : (<>{summary || '—'} <span className="why-i">ⓘ</span></>)}
       </button>
 
       {open ? (
