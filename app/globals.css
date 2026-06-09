@@ -54,6 +54,9 @@ td.score { font-variant-numeric: tabular-nums; font-weight: 700; }
 .why { color: var(--muted); font-size: 11px; }
 .muted { color: var(--muted); }
 .count { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.count b { color: var(--text); }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 16px; font-size: 13px; }
+.pager .chip.muted { opacity: 0.4; cursor: default; }
 
 /* "vì sao" trigger + popup */
 .why-trigger {

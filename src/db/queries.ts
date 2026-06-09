@@ -8,7 +8,8 @@ export interface FeedFilter {
   maxLen?: number;
   minScore?: number;
   q?: string; // keyword trong tên
-  sort?: 'score' | 'newest';
+  dnsStatus?: 'taken' | 'available'; // lọc theo trạng thái đăng ký
+  sort?: 'score' | 'newest' | 'age';
   limit?: number;
   offset?: number;
 }
@@ -26,15 +27,27 @@ export interface FeedRow {
   dnsCheckedAt: Date | null;
 }
 
-/** Danh sách domain đã chấm điểm cho feed, áp filter + sort. */
-export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
-  const db = getDb();
+/** Điều kiện lọc dùng chung cho listDomains + countDomains (DRY). */
+function buildConds(f: FeedFilter) {
   const conds = [eq(domains.status, 'freed' as const)];
   if (f.tld?.length) conds.push(inArray(domains.tldType, f.tld));
   if (f.minLen != null) conds.push(gte(domains.length, f.minLen));
   if (f.maxLen != null) conds.push(lte(domains.length, f.maxLen));
   if (f.minScore != null) conds.push(gte(scores.score, f.minScore));
   if (f.q) conds.push(ilike(domains.name, `%${f.q}%`));
+  if (f.dnsStatus) conds.push(eq(domains.dnsStatus, f.dnsStatus));
+  return conds;
+}
+
+/** Danh sách domain đã chấm điểm cho feed, áp filter + sort + phân trang. */
+export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
+  const db = getDb();
+  const orderBy =
+    f.sort === 'newest'
+      ? [desc(domains.freedAt)]
+      : f.sort === 'age'
+        ? [desc(domains.ageYears), desc(scores.score)]
+        : [desc(scores.score)];
 
   const rows = await db
     .select({
@@ -51,12 +64,23 @@ export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
     })
     .from(domains)
     .innerJoin(scores, eq(scores.name, domains.name))
-    .where(and(...conds))
-    .orderBy(f.sort === 'newest' ? desc(domains.freedAt) : desc(scores.score))
+    .where(and(...buildConds(f)))
+    .orderBy(...orderBy)
     .limit(f.limit ?? 50)
     .offset(f.offset ?? 0);
 
   return rows as FeedRow[];
+}
+
+/** Tổng số domain khớp filter (cho số đếm + phân trang). */
+export async function countDomains(f: FeedFilter): Promise<number> {
+  const db = getDb();
+  const rows = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(domains)
+    .innerJoin(scores, eq(scores.name, domains.name))
+    .where(and(...buildConds(f)));
+  return rows[0]?.n ?? 0;
 }
 
 /** Các đuôi (TLD) có trong DB + số lượng — cho UI filter. */

@@ -1,9 +1,10 @@
-import { listDomains, tldFacets, type FeedFilter } from '../src/db/queries';
+import { listDomains, countDomains, tldFacets, type FeedFilter } from '../src/db/queries';
 import { CheckButton } from './CheckButton';
 import { WhyButton } from './WhyButton';
 
 export const dynamic = 'force-dynamic'; // luôn đọc DB mới
 
+const PAGE_SIZE = 50;
 type SP = Record<string, string | string[] | undefined>;
 
 function str(v: string | string[] | undefined): string | undefined {
@@ -13,26 +14,26 @@ function str(v: string | string[] | undefined): string | undefined {
 function parseFilter(sp: SP): FeedFilter {
   const tld = str(sp.tld);
   const num = (v: string | undefined) => (v && v !== '' ? Number(v) : undefined);
+  const sortRaw = str(sp.sort);
+  const dnsRaw = str(sp.dns);
   return {
     tld: tld ? tld.split(',').filter(Boolean) : undefined,
     minLen: num(str(sp.minLen)),
     maxLen: num(str(sp.maxLen)),
     minScore: num(str(sp.minScore)),
     q: str(sp.q) || undefined,
-    sort: str(sp.sort) === 'newest' ? 'newest' : 'score',
-    limit: 100,
+    dnsStatus: dnsRaw === 'taken' || dnsRaw === 'available' ? dnsRaw : undefined,
+    sort: sortRaw === 'newest' || sortRaw === 'age' ? sortRaw : 'score',
   };
 }
 
-/** Build href toggling một tld trong filter hiện tại (shareable URL). */
-function toggleTldHref(sp: SP, f: FeedFilter, tld: string): string {
-  const cur = new Set(f.tld ?? []);
-  if (cur.has(tld)) cur.delete(tld);
-  else cur.add(tld);
+const HREF_KEYS = ['tld', 'minLen', 'maxLen', 'minScore', 'q', 'dns', 'sort', 'page'] as const;
+
+/** Build URL giữ nguyên param hiện tại + ghi đè (undefined = bỏ param). Shareable. */
+function buildHref(sp: SP, overrides: Partial<Record<(typeof HREF_KEYS)[number], string | undefined>>): string {
   const params = new URLSearchParams();
-  if (cur.size) params.set('tld', [...cur].join(','));
-  for (const k of ['minLen', 'maxLen', 'minScore', 'q', 'sort'] as const) {
-    const v = str(sp[k]);
+  for (const k of HREF_KEYS) {
+    const v = k in overrides ? overrides[k] : str(sp[k]);
     if (v) params.set(k, v);
   }
   const qs = params.toString();
@@ -42,32 +43,53 @@ function toggleTldHref(sp: SP, f: FeedFilter, tld: string): string {
 export default async function Page({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const f = parseFilter(sp);
-  const [rows, facets] = await Promise.all([listDomains(f), tldFacets()]);
+  const page = Math.max(1, Number(str(sp.page) ?? 1) || 1);
+  const offset = (page - 1) * PAGE_SIZE;
+
+  const [rows, total, facets] = await Promise.all([
+    listDomains({ ...f, limit: PAGE_SIZE, offset }),
+    countDomains(f),
+    tldFacets(),
+  ]);
   const active = new Set(f.tld ?? []);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const from = total === 0 ? 0 : offset + 1;
+  const to = Math.min(offset + rows.length, total);
+
+  const dnsTabs: { key: string | undefined; label: string }[] = [
+    { key: undefined, label: 'tất cả' },
+    { key: 'available', label: 'chưa đăng ký' },
+    { key: 'taken', label: 'đã đăng ký' },
+  ];
 
   return (
     <div className="wrap">
       <header className="top">
         <h1>VNDrop</h1>
         <p>
-          Tên miền .vn vừa được giải phóng từ VNNIC, đã chấm điểm. Lọc theo đuôi & độ dài.
+          Tên miền .vn vừa được giải phóng từ VNNIC, đã chấm điểm. Lọc theo đuôi, độ dài, trạng thái.
           {' · '}<a href="/watchlist">Watchlist của tôi →</a>
         </p>
       </header>
 
       <form className="filters" method="get">
         <div className="grp">
-          {facets.slice(0, 8).map((fc) => (
-            <a
-              key={fc.tld}
-              className={`chip${active.has(fc.tld) ? ' on' : ''}`}
-              href={toggleTldHref(sp, f, fc.tld)}
-            >
-              .{fc.tld} <span className="muted">{fc.n}</span>
-            </a>
-          ))}
+          {facets.slice(0, 8).map((fc) => {
+            const cur = new Set(f.tld ?? []);
+            cur.has(fc.tld) ? cur.delete(fc.tld) : cur.add(fc.tld);
+            return (
+              <a
+                key={fc.tld}
+                className={`chip${active.has(fc.tld) ? ' on' : ''}`}
+                href={buildHref(sp, { tld: cur.size ? [...cur].join(',') : undefined, page: undefined })}
+              >
+                .{fc.tld} <span className="muted">{fc.n}</span>
+              </a>
+            );
+          })}
         </div>
         {f.tld?.length ? <input type="hidden" name="tld" value={f.tld.join(',')} /> : null}
+        {f.dnsStatus ? <input type="hidden" name="dns" value={f.dnsStatus} /> : null}
         <div className="grp">
           <label>độ dài</label>
           <input name="minLen" type="number" min={1} placeholder="min" defaultValue={str(sp.minLen) ?? ''} />
@@ -85,27 +107,47 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           <label>sắp xếp</label>
           <select name="sort" defaultValue={f.sort}>
             <option value="score">điểm cao</option>
+            <option value="age">tuổi cao</option>
             <option value="newest">mới nhất</option>
           </select>
         </div>
         <button className="go" type="submit">Lọc</button>
       </form>
 
-      <div className="count">{rows.length} tên miền {f.sort === 'newest' ? '(mới nhất)' : '(điểm cao nhất)'}</div>
+      {/* Tab lọc theo trạng thái đăng ký */}
+      <div className="grp" style={{ marginBottom: 10 }}>
+        <label>trạng thái</label>
+        {dnsTabs.map((t) => (
+          <a
+            key={t.label}
+            className={`chip${(f.dnsStatus ?? undefined) === t.key ? ' on' : ''}`}
+            href={buildHref(sp, { dns: t.key, page: undefined })}
+          >
+            {t.label}
+          </a>
+        ))}
+      </div>
+
+      <div className="count">
+        <b>{total.toLocaleString('vi-VN')}</b> tên miền · hiển thị {from}–{to} · trang {page}/{totalPages} ·{' '}
+        {f.sort === 'newest' ? 'mới nhất' : f.sort === 'age' ? 'tuổi cao nhất' : 'điểm cao nhất'}
+      </div>
 
       <table>
         <thead>
           <tr>
+            <th style={{ width: 40 }}>#</th>
             <th style={{ width: 44 }}>điểm</th>
             <th>tên miền</th>
             <th style={{ width: 60 }}>tuổi</th>
             <th>vì sao</th>
-            <th style={{ width: 80 }}></th>
+            <th style={{ width: 130 }}>trạng thái</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {rows.map((r, i) => (
             <tr key={r.name}>
+              <td className="muted">{offset + i + 1}</td>
               <td className="score">
                 {r.score}
                 <span className="bar" style={{ width: `${r.score / 2}px` }} />
@@ -123,8 +165,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               </td>
             </tr>
           ))}
+          {rows.length === 0 ? (
+            <tr><td colSpan={6} className="muted" style={{ padding: 24, textAlign: 'center' }}>Không có tên miền nào khớp.</td></tr>
+          ) : null}
         </tbody>
       </table>
+
+      {totalPages > 1 ? (
+        <div className="pager">
+          {page > 1 ? <a className="chip" href={buildHref(sp, { page: String(page - 1) })}>← trước</a> : <span className="chip muted">← trước</span>}
+          <span className="muted">trang {page} / {totalPages}</span>
+          {page < totalPages ? <a className="chip" href={buildHref(sp, { page: String(page + 1) })}>sau →</a> : <span className="chip muted">sau →</span>}
+        </div>
+      ) : null}
     </div>
   );
 }
