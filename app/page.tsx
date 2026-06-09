@@ -82,6 +82,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           <div className="sub">Tên miền .vn vừa giải phóng từ VNNIC, đã chấm điểm tự động.</div>
         </div>
         <div className="headcta">
+          <a className="btn" href="/check">⌕ Kiểm tra tên miền</a>
           <a className="btn" href="/watchlist">★ Watchlist</a>
           <a className="btn primary" href="/login">Đăng nhập</a>
         </div>

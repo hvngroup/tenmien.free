@@ -89,6 +89,22 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 .why-trigger{background:none;border:none;color:var(--muted2);font:inherit;cursor:pointer;padding:0}
 .why-trigger:hover{color:var(--text)}
 
+/* Domain checker */
+.checker{max-width:640px}
+.checker-form{display:flex;gap:8px}
+.checker-form input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:11px 14px;font-size:15px}
+.checker-err{color:var(--red);font-size:13px;margin-top:10px}
+.checker-result{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.checker-result.free{border-color:var(--accent-bd)}
+.checker-result.taken{border-color:var(--red-bd)}
+.cr-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cr-name{font-size:18px;font-weight:700}
+.cr-table{width:100%}
+.cr-table td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.cr-table td:first-child{color:var(--muted);width:130px;font-size:13px}
+.cr-free-msg{color:var(--text);font-size:14px;line-height:1.6}
+.cr-foot{color:var(--muted);font-size:11px;margin-top:12px}
+
 /* Pager */
 .pager{display:flex;gap:14px;justify-content:center;align-items:center;margin-top:22px;color:var(--muted);font-size:13px}
 .pager .btn{padding:7px 14px}
