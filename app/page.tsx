@@ -137,9 +137,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
         <thead>
           <tr>
             <th style={{ width: 40 }}>#</th>
-            <th style={{ width: 44 }}>điểm</th>
             <th>tên miền</th>
             <th style={{ width: 60 }}>tuổi</th>
+            <th style={{ width: 44 }}>điểm</th>
             <th>vì sao</th>
             <th style={{ width: 130 }}>trạng thái</th>
           </tr>
@@ -148,15 +148,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           {rows.map((r, i) => (
             <tr key={r.name}>
               <td className="muted">{offset + i + 1}</td>
-              <td className="score">
-                {r.score}
-                <span className="bar" style={{ width: `${r.score / 2}px` }} />
-              </td>
               <td>
                 <span className="name">{r.label}</span>
                 <span className="tld">.{r.tldType}</span>
               </td>
               <td className="muted">{r.ageYears}y</td>
+              <td className="score">
+                {r.score}
+                <span className="bar" style={{ width: `${r.score / 2}px` }} />
+              </td>
               <td className="why">
                 <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} />
               </td>
