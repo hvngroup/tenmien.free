@@ -13,6 +13,14 @@ export interface CurrentUser {
  * Đồng bộ vào public.users (ensureUser) để subscriptions tham chiếu được.
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
+  // Dev bypass: nếu DEV_USER_ID được set (chỉ ở local), dùng user giả để test —
+  // KHÔNG set biến này ở prod (prod dùng Supabase Auth thật).
+  const devId = process.env.DEV_USER_ID;
+  if (devId) {
+    const u = { id: devId, email: `${devId}@local.dev` };
+    await ensureUser(u.id, u.email);
+    return u;
+  }
   if (supabaseConfigured()) {
     const sb = await getSupabaseServer();
     const { data } = await sb.auth.getUser();
@@ -21,10 +29,5 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     await ensureUser(u.id, u.email);
     return u;
   }
-  // dev fallback
-  const devId = process.env.DEV_USER_ID;
-  if (!devId) return null;
-  const u = { id: devId, email: `${devId}@local.dev` };
-  await ensureUser(u.id, u.email);
-  return u;
+  return null;
 }

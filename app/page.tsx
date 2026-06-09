@@ -1,6 +1,7 @@
 import { listDomains, countDomains, tldFacets, type FeedFilter } from '../src/db/queries';
 import { CheckButton } from './CheckButton';
 import { WhyButton } from './WhyButton';
+import { FeedToolbar } from './FeedToolbar';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,11 +67,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   const to = Math.min(offset + rows.length, total);
   const advActive = !!(f.tld?.length || f.minLen != null || f.maxLen != null || f.minScore != null);
 
-  const sinceTabs = [
-    { key: 'today', label: 'hôm nay' },
-    { key: '7d', label: '7 ngày' },
-    { key: undefined, label: '30 ngày' },
-  ] as const;
   const statusTabs = [
     { key: undefined, label: 'tất cả' },
     { key: 'available', label: 'còn trống' },
@@ -96,45 +92,27 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
         {todayCount > 0 ? <span className="today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</span> : null}
       </div>
 
-      {/* Toolbar: search + date window + sort. Advanced filters collapsed below. */}
-      <form className="toolbar" method="get">
-        <div className="search">
-          <span className="ico">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
-          </span>
-          <input name="q" placeholder="Tìm tên miền hoặc từ khóa…" defaultValue={str(sp.q) ?? ''} />
-        </div>
-        <div className="seg">
-          {sinceTabs.map((t) => (
-            <a key={t.label} className={(f.since ?? undefined) === t.key ? 'on' : ''} href={buildHref(sp, { since: t.key, page: undefined })}>{t.label}</a>
-          ))}
-        </div>
-        <select className="sortsel" name="sort" defaultValue={f.sort}>
-          <option value="score">Điểm cao nhất</option>
-          <option value="age">Tuổi cao</option>
-          <option value="newest">Mới nhất</option>
-        </select>
-        {/* preserve active filters across search/sort submit */}
-        {f.tld?.length ? <input type="hidden" name="tld" value={f.tld.join(',')} /> : null}
-        {f.dnsStatus ? <input type="hidden" name="dns" value={f.dnsStatus} /> : null}
-        {f.since ? <input type="hidden" name="since" value={f.since} /> : null}
-        <button className="go" type="submit" style={{ padding: '9px 14px' }}>Tìm</button>
-      </form>
+      {/* Search real-time + cửa sổ ngày + sort (client) */}
+      <FeedToolbar />
 
       <details className="adv" open={advActive}>
         <summary>⚙ Bộ lọc nâng cao{advActive ? ' (đang bật)' : ''}</summary>
         <form className="advbody" method="get">
-          <div className="chiprow">
-            {facets.slice(0, 8).map((fc) => {
-              const cur = new Set(f.tld ?? []);
-              cur.has(fc.tld) ? cur.delete(fc.tld) : cur.add(fc.tld);
-              return (
-                <a key={fc.tld} className={`chip${active.has(fc.tld) ? ' on' : ''}`} href={buildHref(sp, { tld: cur.size ? [...cur].join(',') : undefined, page: undefined })}>
-                  .{fc.tld} <span className="muted">{fc.n}</span>
-                </a>
-              );
-            })}
-          </div>
+          {/* TLD: dropdown gọn thay vì hàng chip dài */}
+          <details className="tld-dd">
+            <summary>đuôi{f.tld?.length ? ` · ${f.tld.length} chọn` : ''} ▾</summary>
+            <div className="tld-pop">
+              {facets.slice(0, 16).map((fc) => {
+                const cur = new Set(f.tld ?? []);
+                cur.has(fc.tld) ? cur.delete(fc.tld) : cur.add(fc.tld);
+                return (
+                  <a key={fc.tld} className={`chip${active.has(fc.tld) ? ' on' : ''}`} href={buildHref(sp, { tld: cur.size ? [...cur].join(',') : undefined, page: undefined })}>
+                    .{fc.tld} <span className="muted">{fc.n}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </details>
           <div className="grp"><label>độ dài</label>
             <input name="minLen" type="number" min={1} placeholder="min" defaultValue={str(sp.minLen) ?? ''} />
             <span className="muted">–</span>
