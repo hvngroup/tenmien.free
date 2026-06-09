@@ -51,6 +51,7 @@ td.score { font-variant-numeric: tabular-nums; font-weight: 700; }
 .bar { height: 6px; border-radius: 3px; background: var(--accent); display: inline-block; vertical-align: middle; margin-left: 8px; }
 .name { font-weight: 600; }
 .tld { color: var(--muted); }
+.freed-date { color: var(--muted); font-size: 11px; }
 .why { color: var(--muted); font-size: 11px; }
 .muted { color: var(--muted); }
 .count { color: var(--muted); font-size: 12px; margin-bottom: 8px; }

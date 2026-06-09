@@ -9,6 +9,7 @@ export interface FeedFilter {
   minScore?: number;
   q?: string; // keyword trong tên
   dnsStatus?: 'taken' | 'available'; // lọc theo trạng thái đăng ký
+  since?: 'today' | '7d'; // khoảng thời gian free (mặc định: tất cả 30 ngày)
   sort?: 'score' | 'newest' | 'age';
   limit?: number;
   offset?: number;
@@ -36,6 +37,14 @@ function buildConds(f: FeedFilter) {
   if (f.minScore != null) conds.push(gte(scores.score, f.minScore));
   if (f.q) conds.push(ilike(domains.name, `%${f.q}%`));
   if (f.dnsStatus) conds.push(eq(domains.dnsStatus, f.dnsStatus));
+  // Khoảng thời gian free theo GIỜ VIỆT NAM (Asia/Ho_Chi_Minh).
+  if (f.since === 'today') {
+    conds.push(
+      sql`${domains.freedAt} >= date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh'`,
+    );
+  } else if (f.since === '7d') {
+    conds.push(sql`${domains.freedAt} >= now() - interval '7 days'`);
+  }
   return conds;
 }
 

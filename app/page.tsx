@@ -16,6 +16,7 @@ function parseFilter(sp: SP): FeedFilter {
   const num = (v: string | undefined) => (v && v !== '' ? Number(v) : undefined);
   const sortRaw = str(sp.sort);
   const dnsRaw = str(sp.dns);
+  const sinceRaw = str(sp.since);
   return {
     tld: tld ? tld.split(',').filter(Boolean) : undefined,
     minLen: num(str(sp.minLen)),
@@ -23,11 +24,18 @@ function parseFilter(sp: SP): FeedFilter {
     minScore: num(str(sp.minScore)),
     q: str(sp.q) || undefined,
     dnsStatus: dnsRaw === 'taken' || dnsRaw === 'available' ? dnsRaw : undefined,
+    since: sinceRaw === 'today' || sinceRaw === '7d' ? sinceRaw : undefined,
     sort: sortRaw === 'newest' || sortRaw === 'age' ? sortRaw : 'score',
   };
 }
 
-const HREF_KEYS = ['tld', 'minLen', 'maxLen', 'minScore', 'q', 'dns', 'sort', 'page'] as const;
+const HREF_KEYS = ['tld', 'minLen', 'maxLen', 'minScore', 'q', 'dns', 'since', 'sort', 'page'] as const;
+
+function fmtDate(d: Date | null): string {
+  if (!d) return '';
+  const x = new Date(d);
+  return `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
+}
 
 /** Build URL giữ nguyên param hiện tại + ghi đè (undefined = bỏ param). Shareable. */
 function buildHref(sp: SP, overrides: Partial<Record<(typeof HREF_KEYS)[number], string | undefined>>): string {
@@ -61,6 +69,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     { key: 'available', label: 'chưa đăng ký' },
     { key: 'taken', label: 'đã đăng ký' },
   ];
+  const sinceTabs: { key: string | undefined; label: string }[] = [
+    { key: 'today', label: 'hôm nay' },
+    { key: '7d', label: '7 ngày' },
+    { key: undefined, label: '30 ngày' },
+  ];
 
   return (
     <div className="wrap">
@@ -90,6 +103,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
         </div>
         {f.tld?.length ? <input type="hidden" name="tld" value={f.tld.join(',')} /> : null}
         {f.dnsStatus ? <input type="hidden" name="dns" value={f.dnsStatus} /> : null}
+        {f.since ? <input type="hidden" name="since" value={f.since} /> : null}
         <div className="grp">
           <label>độ dài</label>
           <input name="minLen" type="number" min={1} placeholder="min" defaultValue={str(sp.minLen) ?? ''} />
@@ -114,8 +128,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
         <button className="go" type="submit">Lọc</button>
       </form>
 
-      {/* Tab lọc theo trạng thái đăng ký */}
-      <div className="grp" style={{ marginBottom: 10 }}>
+      {/* Lọc theo khoảng thời gian free + trạng thái đăng ký */}
+      <div className="grp" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
+        <label>giải phóng</label>
+        {sinceTabs.map((t) => (
+          <a
+            key={t.label}
+            className={`chip${(f.since ?? undefined) === t.key ? ' on' : ''}`}
+            href={buildHref(sp, { since: t.key, page: undefined })}
+          >
+            {t.label}
+          </a>
+        ))}
+        <span style={{ width: 16 }} />
         <label>trạng thái</label>
         {dnsTabs.map((t) => (
           <a
@@ -151,6 +176,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               <td>
                 <span className="name">{r.label}</span>
                 <span className="tld">.{r.tldType}</span>
+                <span className="freed-date"> · free {fmtDate(r.freedAt)}</span>
               </td>
               <td className="muted">{r.ageYears}y</td>
               <td className="score">
