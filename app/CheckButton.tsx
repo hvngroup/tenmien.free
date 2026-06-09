@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { WhoisModal } from './WhoisModal';
 
 /**
  * Nút "whois" — trạng thái đã-đăng-ký-chưa của tên miền.
@@ -42,21 +43,24 @@ export function CheckButton({
   switch (state.s) {
     case 'idle':
       return (
-        <button className="chip" onClick={check} title={`Check ${domain} đã đăng ký chưa`}>
-          whois
+        <button className="chip" onClick={check} title={`Check ${domain} đã đăng ký chưa (DNS)`}>
+          check
         </button>
       );
     case 'loading':
       return <span className="chip muted">đang check…</span>;
     case 'taken':
       return (
-        <button
-          className="chip chip-red"
-          onClick={check}
-          title={state.live ? 'Đã check live · bấm để check lại' : 'Theo DNS gần nhất · bấm để check lại'}
-        >
-          ❌ đã đăng ký{state.live ? '' : ' ·'}
-        </button>
+        <span className="status-cell">
+          <button
+            className="chip chip-red"
+            onClick={check}
+            title={state.live ? 'Đã check live · bấm để check lại' : 'Theo DNS gần nhất · bấm để check lại'}
+          >
+            ❌ đã đăng ký
+          </button>
+          <WhoisModal domain={domain} />
+        </span>
       );
     case 'available':
       return (
