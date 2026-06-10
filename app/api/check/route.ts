@@ -1,12 +1,18 @@
 import { NextResponse } from 'next/server';
+import { bknsLookup } from '../../../src/lib/bkns';
 import { checkDomainDns } from '../../../src/alerts/dnscheck';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+function vnd(n?: number): string {
+  return n != null ? n.toLocaleString('vi-VN') + 'đ' : '';
+}
+
 /**
- * Check live trạng thái 1 tên miền .vn bằng DNS (dùng chung checkDomainDns với job 30').
- * có DNS → "taken" (chắc chắn) · không DNS → "likely_available" (heuristic).
+ * Check trạng thái 1 tên miền .vn.
+ * Ưu tiên BKNS registrar API (authoritative: còn trống/đã đăng ký + GIÁ đăng ký).
+ * Fallback DNS heuristic nếu BKNS không phản hồi.
  */
 export async function GET(req: Request) {
   const raw = new URL(req.url).searchParams.get('domain')?.trim().toLowerCase() ?? '';
@@ -14,14 +20,30 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'domain không hợp lệ' }, { status: 400 });
   }
 
-  const { status, signals } = await checkDomainDns(raw);
-  return NextResponse.json({
-    domain: raw,
-    status: status === 'taken' ? 'taken' : 'likely_available',
-    signals,
-    note:
-      status === 'taken'
-        ? 'Có bản ghi DNS → đã có người đăng ký & cấu hình.'
-        : 'Chưa thấy bản ghi DNS → nhiều khả năng còn trống (heuristic, chưa chắc 100%).',
-  });
+  try {
+    const r = await bknsLookup(raw);
+    return NextResponse.json({
+      domain: raw,
+      status: r.available ? 'available' : 'taken',
+      source: 'bkns',
+      price: r.registerPrice,
+      premium: r.premium,
+      note: r.available
+        ? `Còn trống · đăng ký ${vnd(r.registerPrice)}/năm`
+        : 'Đã có người đăng ký.',
+    });
+  } catch {
+    // fallback: DNS heuristic
+    const { status, signals } = await checkDomainDns(raw);
+    return NextResponse.json({
+      domain: raw,
+      status: status === 'taken' ? 'taken' : 'likely_available',
+      source: 'dns',
+      signals,
+      note:
+        status === 'taken'
+          ? 'Có bản ghi DNS → đã đăng ký (BKNS không phản hồi, dùng DNS).'
+          : 'Chưa thấy DNS → có thể còn trống (heuristic, BKNS không phản hồi).',
+    });
+  }
 }

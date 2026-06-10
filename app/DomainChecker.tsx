@@ -12,6 +12,12 @@ interface WhoisData {
   domainStatus?: string[];
   dnssec?: boolean;
   source?: string;
+  price?: number;
+  premium?: boolean;
+}
+
+function vnd(n?: number): string {
+  return n != null ? n.toLocaleString('vi-VN') + 'đ' : '—';
 }
 
 function fmt(iso?: string): string {
@@ -53,7 +59,7 @@ export function DomainChecker({ initial = '' }: { initial?: string }) {
     }
   }
 
-  const taken = data?.status === 'registered';
+  const taken = data?.status === 'registered' || data?.status === 'taken';
 
   return (
     <div className="checker">
@@ -89,10 +95,13 @@ export function DomainChecker({ initial = '' }: { initial?: string }) {
             </tbody></table>
           ) : (
             <div className="cr-free-msg">
-              Tên miền này hiện <b>chưa có ai đăng ký</b>. Bạn có thể đăng ký qua nhà đăng ký .vn bất kỳ.
+              Tên miền này <b>chưa có ai đăng ký</b> — bạn có thể đăng ký ngay.
+              {data.price != null ? (
+                <div className="cr-price">Giá đăng ký: <b>{vnd(data.price)}/năm</b>{data.premium ? ' (premium)' : ''}</div>
+              ) : null}
             </div>
           )}
-          <div className="cr-foot">Nguồn: BKNS · relay VNNIC</div>
+          <div className="cr-foot">Nguồn: BKNS{data.source ? ` · ${data.source}` : ''}</div>
         </div>
       ) : null}
     </div>

@@ -177,3 +177,4 @@ button.chip{cursor:pointer}
   .act{grid-area:act;align-self:start}
   .seg a{padding:6px 10px}
 }
+.cr-price{margin-top:10px;font-size:15px;color:var(--accent)}
