@@ -11,7 +11,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
     <div className="wrap">
       <div className="head">
         <div>
-          <div className="brand">tenmienfree<span className="dot">.vn</span></div>
+          <div className="brand">tênmiềnfree<span className="dot">.vn</span></div>
           <div className="sub">Kiểm tra tên miền .vn đã được đăng ký chưa.</div>
         </div>
         <div className="headcta">

@@ -88,7 +88,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     <div className="wrap">
       <div className="head">
         <div>
-          <div className="brand">tenmienfree<span className="dot">.vn</span></div>
+          <div className="brand">tênmiềnfree<span className="dot">.vn</span></div>
           <div className="sub">Tên miền .vn vừa giải phóng (free) từ VNNIC — chấm điểm + brandability AI tự động.</div>
         </div>
         <div className="headcta">
