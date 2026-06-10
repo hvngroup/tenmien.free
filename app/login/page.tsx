@@ -7,10 +7,9 @@ const configured =
   !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /**
- * Đăng nhập bằng MÃ OTP 6 số (không dùng magic link).
- * Lý do: magic link là token dùng-1-lần, Gmail/scanner prefetch link → đốt token trước khi
- * user bấm → "One-time token not found". Mã 6 số không có link nên không bị prefetch.
- * Email template (Supabase) phải chứa {{ .Token }}.
+ * Đăng nhập bằng MÃ OTP 6 số. Mã sinh server-side (admin.generateLink) + gửi qua Resend của
+ * mình (noreply@tenmien.free) — KHÔNG phụ thuộc SMTP/email-template Supabase. Mã 6 số không có
+ * link nên không bị Gmail prefetch đốt token. Verify bằng verifyOtp(type:'email').
  */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -24,11 +23,15 @@ export default function LoginPage() {
     setBusy(true);
     setMsg('');
     try {
-      const { error } = await getSupabaseBrowser().auth.signInWithOtp({
-        email,
-        options: { shouldCreateUser: true },
+      const res = await fetch('/api/auth/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
       });
-      if (error) throw error;
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error(j.error || 'Lỗi gửi mã');
+      }
       setStep('code');
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Lỗi gửi mã');
