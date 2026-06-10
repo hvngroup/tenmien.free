@@ -9,6 +9,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [msg, setMsg] = useState('');
+  const authErr =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('error') === 'auth';
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +35,12 @@ export default function LoginPage() {
         <h1>Đăng nhập tenmienfree.vn</h1>
         <p>Nhập email, nhận link đăng nhập (magic link). Không cần mật khẩu.</p>
       </header>
+
+      {authErr ? (
+        <p className="muted" style={{ color: 'var(--red)' }}>
+          Link đăng nhập không hợp lệ hoặc đã hết hạn. Gửi lại magic link bên dưới.
+        </p>
+      ) : null}
 
       {!configured ? (
         <p className="muted">
