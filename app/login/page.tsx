@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { getSupabaseBrowser } from '../../src/lib/supabase/client';
 import { TopNav } from '../TopNav';
+import { Brand } from '../Brand';
 
 const configured =
   !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -62,7 +63,7 @@ export default function LoginPage() {
     <div className="wrap">
       <div className="head">
         <div>
-          <div className="brand">tênmiền<span className="dot">.free</span></div>
+          <Brand />
           <div className="sub">Đăng nhập bằng email — nhận mã 8 số, không cần mật khẩu.</div>
         </div>
         <TopNav user={null} />

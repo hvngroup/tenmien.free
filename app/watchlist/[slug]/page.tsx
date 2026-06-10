@@ -8,6 +8,7 @@ import { FavButton } from '../../FavButton';
 import { CheckButton } from '../../CheckButton';
 import { AnalyzeButton } from '../../AnalyzeButton';
 import { TopNav } from '../../TopNav';
+import { Brand } from '../../Brand';
 
 export const dynamic = 'force-dynamic';
 const PAGE_SIZE = 50;
@@ -68,7 +69,7 @@ export default async function WatchlistDetail({
   if (!user) {
     return (
       <div className="wrap">
-        <div className="head"><div><div className="brand">tênmiền<span className="dot">.free</span></div></div></div>
+        <div className="head"><div><Brand /></div></div>
         <p className="muted">Cần <Link href="/login">đăng nhập</Link>.</p>
       </div>
     );
@@ -77,7 +78,7 @@ export default async function WatchlistDetail({
   if (!wl) {
     return (
       <div className="wrap">
-        <div className="head"><div><div className="brand">tênmiền<span className="dot">.free</span></div></div><div className="headcta"><a className="btn" href="/watchlist">← Theo dõi</a></div></div>
+        <div className="head"><div><Brand /></div><div className="headcta"><a className="btn" href="/watchlist">← Theo dõi</a></div></div>
         <h1 style={{ fontSize: 20 }}>Không tìm thấy watchlist</h1>
         <p className="muted">Link không hợp lệ hoặc không thuộc về bạn.</p>
       </div>
@@ -123,7 +124,7 @@ export default async function WatchlistDetail({
     <div className="wrap">
       <div className="head">
         <div>
-          <div className="brand">tênmiền<span className="dot">.free</span></div>
+          <Brand />
           <div className="sub">Watchlist · danh sách như feed.</div>
         </div>
         <TopNav user={user} active="watchlist" />

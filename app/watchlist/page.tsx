@@ -8,6 +8,7 @@ import { FavButton } from '../FavButton';
 import { CheckButton } from '../CheckButton';
 import { AnalyzeButton } from '../AnalyzeButton';
 import { TopNav } from '../TopNav';
+import { Brand } from '../Brand';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,7 +52,7 @@ function Header({ user }: { user?: { email: string } | null }) {
   return (
     <div className="head">
       <div>
-        <div className="brand">tênmiền<span className="dot">.free</span></div>
+        <Brand />
         <div className="sub">Watchlist của bạn — chọn 1 cái nhận top domain qua email mỗi ngày.</div>
       </div>
       <TopNav user={user} active="watchlist" />

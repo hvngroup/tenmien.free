@@ -2,9 +2,8 @@
 export function TopNav({ user, active }: { user?: { email: string } | null; active?: 'feed' | 'check' | 'watchlist' | 'giveaway' }) {
   return (
     <div className="headcta">
-      <a className={`btn${active === 'feed' ? ' on' : ''}`} href="/">📋 Danh Sách</a>
-      <a className={`btn${active === 'check' ? ' on' : ''}`} href="/check">⌕ Kiểm tra</a>
       <a className={`btn${active === 'giveaway' ? ' on' : ''}`} href="/giveaway">🎁 Tặng tên miền</a>
+      <a className={`btn${active === 'check' ? ' on' : ''}`} href="/check">⌕ Kiểm tra</a>
       <a className={`btn${active === 'watchlist' ? ' on' : ''}`} href="/watchlist">🔖 Theo dõi</a>
       {user ? (
         <>

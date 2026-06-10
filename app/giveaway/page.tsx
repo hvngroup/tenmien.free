@@ -2,6 +2,7 @@ import { getCurrentUser, isBuyOwner } from '../../src/lib/auth';
 import { getActiveGiveaway, getEntries, getUserEntry, getPastGiveaways } from '../../src/db/giveaway';
 import { TopNav } from '../TopNav';
 import { EntryForm, OwnerCreate, OwnerEdit, PickWinnerButton } from '../GiveawayUI';
+import { Brand } from '../Brand';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Giveaway tên miền hằng tuần — tênmiền.free' };
@@ -31,7 +32,7 @@ export default async function GiveawayPage() {
     <div className="wrap">
       <div className="head">
         <div>
-          <div className="brand">tênmiền<span className="dot">.free</span></div>
+          <Brand />
           <div className="sub">Giveaway tên miền hằng tuần — viết ý tưởng, thắng domain.</div>
         </div>
         <TopNav user={user} active="giveaway" />

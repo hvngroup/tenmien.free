@@ -8,6 +8,7 @@ import { AnalyzeButton } from './AnalyzeButton';
 import { FavButton } from './FavButton';
 import { FollowFilterButton } from './FollowFilterButton';
 import { TopNav } from './TopNav';
+import { Brand } from './Brand';
 
 export const dynamic = 'force-dynamic';
 
@@ -87,7 +88,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     <div className="wrap">
       <div className="head">
         <div>
-          <h1 className="brand">tênmiền<span className="dot">.free</span></h1>
+          <Brand h1 />
           <div className="sub">Tên miền .vn vừa được giải phóng (free) từ VNNIC.</div>
           <div className="headstat">
             <b>{total.toLocaleString('vi-VN')}</b> tên miền

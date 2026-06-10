@@ -20,7 +20,11 @@ export function EntryForm({
   const [msg, setMsg] = useState('');
 
   if (!loggedIn) {
-    return <a className="btn primary" href="/login">Đăng nhập để tham gia</a>;
+    return (
+      <div style={{ textAlign: 'center' }}>
+        <a className="btn primary" href="/login">Đăng nhập để tham gia</a>
+      </div>
+    );
   }
   if (!open) {
     return <div className="muted">Đã hết hạn nộp bài tuần này — chờ owner công bố người thắng.</div>;
