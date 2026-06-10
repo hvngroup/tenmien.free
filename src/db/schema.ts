@@ -177,6 +177,7 @@ export const watchlists = pgTable(
   'watchlists',
   {
     id: serial('id').primaryKey(),
+    slug: text('slug').notNull().unique(), // token ngẫu nhiên cho URL (chống đoán)
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),

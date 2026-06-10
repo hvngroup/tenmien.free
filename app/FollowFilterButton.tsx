@@ -19,7 +19,7 @@ export function FollowFilterButton({ filter, label, loggedIn }: { filter: unknow
       });
       if (r.status === 401) { window.location.href = '/login'; return; }
       const j = await r.json();
-      if (j?.id) router.push(`/watchlist/${j.id}`);
+      if (j?.slug) router.push(`/watchlist/${j.slug}`);
     } finally {
       setBusy(false);
     }

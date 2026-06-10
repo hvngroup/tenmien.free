@@ -22,6 +22,7 @@ export async function runDigest(): Promise<{ sent: number; failed: number; skipp
   const rows = await db
     .select({
       id: watchlists.id,
+      slug: watchlists.slug,
       userId: watchlists.userId,
       label: watchlists.label,
       type: watchlists.type,
@@ -38,7 +39,7 @@ export async function runDigest(): Promise<{ sent: number; failed: number; skipp
   const cutoff = new Date(Date.now() - DEDUP_DAYS * 86_400_000);
 
   for (const r of rows) {
-    const wl: Watchlist = { id: r.id, label: r.label, type: r.type, filter: (r.filter as FeedFilter) ?? null, alertEnabled: true };
+    const wl: Watchlist = { id: r.id, slug: r.slug, userId: r.userId, label: r.label, type: r.type, filter: (r.filter as FeedFilter) ?? null, alertEnabled: true };
     // pool xếp hạng, lọc điểm AI ≥ 60
     const pool = (await watchlistTop(r.userId, wl, 60)).filter((d) => (d.aiBrandability ?? 0) >= MIN_AI);
     if (!pool.length) {

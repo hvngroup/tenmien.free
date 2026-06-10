@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { getDb } from './client';
 import { watchlists } from './schema';
@@ -6,14 +7,33 @@ import { listFavoriteNames } from './favorites';
 
 export interface Watchlist {
   id: number;
+  slug: string;
+  userId: string;
   label: string;
   type: 'favorite' | 'ai';
   filter: FeedFilter | null;
   alertEnabled: boolean;
 }
 
+/** Token URL ngẫu nhiên không đoán được (~12 ký tự, an toàn URL). */
+function genSlug(): string {
+  return randomBytes(9).toString('base64url');
+}
+
 function rank(r: FeedRow): number {
   return r.aiBrandability ?? r.score;
+}
+
+function toWatchlist(r: typeof watchlists.$inferSelect): Watchlist {
+  return {
+    id: r.id,
+    slug: r.slug,
+    userId: r.userId,
+    label: r.label,
+    type: r.type,
+    filter: (r.filter as FeedFilter) ?? null,
+    alertEnabled: r.alertEnabled === 1,
+  };
 }
 
 /** Đảm bảo user có watchlist 'favorite' (tạo nếu chưa). Trả id. */
@@ -32,7 +52,7 @@ export async function ensureFavorite(userId: string): Promise<number> {
     .limit(1);
   const rows = await db
     .insert(watchlists)
-    .values({ userId, label: 'Yêu thích', type: 'favorite', alertEnabled: hasAlert.length ? 0 : 1 })
+    .values({ userId, slug: genSlug(), label: 'Yêu thích', type: 'favorite', alertEnabled: hasAlert.length ? 0 : 1 })
     .returning({ id: watchlists.id });
   return rows[0]!.id;
 }
@@ -46,35 +66,25 @@ export async function listWatchlists(userId: string): Promise<Watchlist[]> {
     .from(watchlists)
     .where(eq(watchlists.userId, userId))
     .orderBy(desc(eq(watchlists.type, 'favorite')), asc(watchlists.createdAt));
-  return rows.map((r) => ({
-    id: r.id,
-    label: r.label,
-    type: r.type,
-    filter: (r.filter as FeedFilter) ?? null,
-    alertEnabled: r.alertEnabled === 1,
-  }));
+  return rows.map(toWatchlist);
 }
 
-/** 1 watchlist của user theo id (null nếu không phải của user). */
-export async function getWatchlist(userId: string, id: number): Promise<Watchlist | null> {
+/** 1 watchlist của user theo SLUG ngẫu nhiên (null nếu không phải của user / không tồn tại). */
+export async function getWatchlistBySlug(userId: string, slug: string): Promise<Watchlist | null> {
   const db = getDb();
   const rows = await db
     .select()
     .from(watchlists)
-    .where(and(eq(watchlists.userId, userId), eq(watchlists.id, id)))
+    .where(and(eq(watchlists.userId, userId), eq(watchlists.slug, slug)))
     .limit(1);
-  const r = rows[0];
-  if (!r) return null;
-  return { id: r.id, label: r.label, type: r.type, filter: (r.filter as FeedFilter) ?? null, alertEnabled: r.alertEnabled === 1 };
+  return rows[0] ? toWatchlist(rows[0]) : null;
 }
 
-export async function createAiWatchlist(userId: string, label: string, filter: FeedFilter): Promise<number> {
+export async function createAiWatchlist(userId: string, label: string, filter: FeedFilter): Promise<string> {
   const db = getDb();
-  const rows = await db
-    .insert(watchlists)
-    .values({ userId, label, type: 'ai', filter })
-    .returning({ id: watchlists.id });
-  return rows[0]!.id;
+  const slug = genSlug();
+  await db.insert(watchlists).values({ userId, slug, label, type: 'ai', filter });
+  return slug;
 }
 
 /** Xóa watchlist (KHÔNG xóa được favorite). */

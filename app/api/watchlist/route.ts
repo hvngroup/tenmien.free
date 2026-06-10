@@ -51,8 +51,8 @@ export async function POST(req: Request) {
   if (body?.filter && typeof body.filter === 'object') {
     const filter = sanitizeFilter(body.filter);
     const label = String(body.label || 'Lọc tuỳ chỉnh').slice(0, 80);
-    const id = await createAiWatchlist(user.id, label, filter);
-    return NextResponse.json({ ok: true, id });
+    const slug = await createAiWatchlist(user.id, label, filter);
+    return NextResponse.json({ ok: true, slug });
   }
 
   // (b) tạo từ mô tả NL
@@ -63,8 +63,8 @@ export async function POST(req: Request) {
   try {
     const filter = toFeedFilter(await parseFilter(description));
     const label = description.length > 48 ? description.slice(0, 48) + '…' : description;
-    const id = await createAiWatchlist(user.id, label, filter);
-    return NextResponse.json({ ok: true, id, filter });
+    const slug = await createAiWatchlist(user.id, label, filter);
+    return NextResponse.json({ ok: true, slug, filter });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'lỗi AI' }, { status: 502 });
   }

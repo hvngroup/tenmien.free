@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getCurrentUser } from '../../../src/lib/auth';
 import { listDomains, countDomains, listByNames, type FeedRow, type FeedFilter } from '../../../src/db/queries';
-import { getWatchlist } from '../../../src/db/lists';
+import { getWatchlistBySlug } from '../../../src/db/lists';
 import { listFavoriteNames } from '../../../src/db/favorites';
 import { WatchlistControls } from '../../WatchlistUI';
 import { FavButton } from '../../FavButton';
@@ -62,10 +62,10 @@ export default async function WatchlistDetail({
   params,
   searchParams,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
   searchParams: Promise<SP>;
 }) {
-  const { id } = await params;
+  const { slug } = await params;
   const sp = await searchParams;
   const user = await getCurrentUser();
   if (!user) {
@@ -76,12 +76,13 @@ export default async function WatchlistDetail({
       </div>
     );
   }
-  const wl = await getWatchlist(user.id, Number(id));
+  const wl = await getWatchlistBySlug(user.id, slug);
   if (!wl) {
     return (
       <div className="wrap">
         <div className="head"><div><div className="brand">tênmiền<span className="dot">.free</span></div></div><div className="headcta"><a className="btn" href="/watchlist">← Theo dõi</a></div></div>
         <h1 style={{ fontSize: 20 }}>Không tìm thấy watchlist</h1>
+        <p className="muted">Link không hợp lệ hoặc không thuộc về bạn.</p>
       </div>
     );
   }
@@ -117,7 +118,7 @@ export default async function WatchlistDetail({
     const pg = o.page ?? String(page);
     if (pg !== '1') p.set('page', pg);
     const qs = p.toString();
-    return `/watchlist/${id}${qs ? `?${qs}` : ''}`;
+    return `/watchlist/${slug}${qs ? `?${qs}` : ''}`;
   };
   const sorts = [{ k: 'score', l: 'Điểm AI' }, { k: 'age', l: 'Tuổi' }, { k: 'newest', l: 'Mới' }] as const;
 
