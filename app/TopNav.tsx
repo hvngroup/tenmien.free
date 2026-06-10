@@ -7,7 +7,7 @@ export function TopNav({ user, active }: { user?: { email: string } | null; acti
       <a className={`btn${active === 'watchlist' ? ' on' : ''}`} href="/watchlist">🔖 Theo dõi</a>
       {user ? (
         <>
-          <span className="btn" title={user.email}>👤 {user.email.split('@')[0]}</span>
+          <a className="btn" href="/admin" title={`${user.email} · trang quản trị`}>👤 {user.email.split('@')[0]}</a>
           <form action="/auth/signout" method="post" className="logout-form">
             <button className="btn" type="submit" title="Đăng xuất">↪ Đăng xuất</button>
           </form>

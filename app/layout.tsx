@@ -19,7 +19,14 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
-      <body>{children}<Analytics /></body>
+      <body>
+        {children}
+        <footer className="site-foot">
+          website được duy trì phi lợi nhuận bởi{' '}
+          <a href="https://rhumphan.com" target="_blank" rel="noopener noreferrer">rhumphan.com</a>
+        </footer>
+        <Analytics />
+      </body>
     </html>
   );
 }

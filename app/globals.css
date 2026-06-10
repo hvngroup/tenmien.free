@@ -80,6 +80,19 @@ a.brand{text-decoration:none;display:inline-block}
 .gv-past-dom{font-size:17px;font-weight:800;color:var(--accent)}
 .gv-past-meta{font-size:13px;color:var(--muted);margin-top:2px}
 .gv-past-idea{font-size:13px;color:var(--text);font-style:italic;margin-top:5px;line-height:1.5}
+
+/* admin */
+.admin-list{border-top:1px solid var(--line)}
+.admin-row{display:grid;grid-template-columns:40px 1fr 170px;gap:14px;align-items:center;padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px}
+.admin-head{font-weight:700;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.admin-idx{color:var(--muted2);text-align:right;font-variant-numeric:tabular-nums}
+.admin-email{font-weight:600;word-break:break-all}
+.admin-date{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+
+/* footer credit */
+.site-foot{text-align:center;color:var(--muted);font-size:12.5px;padding:28px 16px 36px}
+.site-foot a{color:var(--accent);font-weight:700;text-decoration:none}
+.site-foot a:hover{text-decoration:underline}
 .btn{border:2px solid var(--line);background:var(--panel);color:var(--text);border-radius:11px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;display:inline-block;box-shadow:var(--shadow-card)}
 .btn:hover{border-color:var(--accent-bd)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:var(--shadow)}
