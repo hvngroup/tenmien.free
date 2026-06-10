@@ -81,9 +81,13 @@ export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
   const db = getDb();
   // sort 'score' (mặc định): KHÔNG lọc → ưu tiên domain đã phân tích AI; CÓ lọc → xếp theo
   // độ khớp/chất lượng (coalesce ai/heuristic) để kết quả search đúng ý, không bị đẩy AI lên đầu.
+  // KHÔNG lọc: khớp đúng index partial `scores_feed_rank_idx`
+  // (ai_brandability desc nulls last, score desc) → index scan + nested loop, ~3ms thay vì
+  // full sort 15k dòng. `desc nulls last` ≡ cũ "(is not null) desc, ai_brandability desc"
+  // (nulls last đã tách null xuống cuối), nhưng phải emit đúng để planner dùng index.
   const scoreOrder = hasFilter(f)
     ? [desc(sql`coalesce(${scores.aiBrandability}, ${scores.score})`), desc(scores.score)]
-    : [sql`(${scores.aiBrandability} is not null) desc`, desc(scores.aiBrandability), desc(scores.score)];
+    : [sql`${scores.aiBrandability} desc nulls last`, desc(scores.score)];
   const orderBy =
     f.sort === 'newest'
       ? [desc(domains.freedAt)]

@@ -89,7 +89,9 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 
 /* List rows */
 .list{display:flex;flex-direction:column}
-.row{display:grid;grid-template-columns:30px 1fr 56px 124px 150px;gap:14px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
+/* left-pack: tên cột cố định → metrics bám sát tên, không bị 1fr đẩy ra mép; cột thứ 6 (1fr)
+   nuốt khoảng trống dồn về mép phải thay vì để void to giữa tên và metrics. */
+.row{display:grid;grid-template-columns:28px 272px 52px 120px 172px 1fr;gap:14px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
 .dom .name{display:flex;align-items:center;flex-wrap:wrap;gap:0}
 .row:hover{background:var(--panel)}
 .idx{color:var(--muted2);font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
