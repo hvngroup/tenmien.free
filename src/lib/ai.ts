@@ -51,7 +51,7 @@ const FILTER_SCHEMA = {
 const FILTER_SYS = `Bạn chuyển mô tả tiếng Việt/Anh của domainer thành bộ lọc tên miền .vn cho tenmienfree.vn.
 
 Quy ước:
-- tld: danh sách đuôi muốn lọc, chọn từ: vn, com.vn, net.vn, org.vn, edu.vn, gov.vn, biz.vn, info.vn, pro.vn, name.vn, id.vn, io.vn, ai.vn, hanoi.vn, danang.vn, cantho.vn. Để [] nếu không nói rõ.
+- tld: danh sách đuôi muốn lọc, chọn từ: vn, com.vn, net.vn, org.vn, edu.vn, gov.vn, biz.vn, info.vn, pro.vn, name.vn, id.vn, io.vn, ai.vn. KHÔNG dùng đuôi theo tỉnh/thành (hanoi.vn, danang.vn…). Để [] nếu không nói rõ.
 - keywords: các CHUỖI CON xuất hiện trong TÊN miền. Dịch chủ đề thành nhiều từ khoá tiếng Anh/Việt không dấu. Ví dụ "tài chính/ngân hàng" → ["bank","pay","tien","vay","fin","money","credit","loan"]; "bất động sản" → ["land","nha","dat","home","real","bds"]; "giáo dục" → ["edu","hoc","school","study"]. Để [] nếu không nói chủ đề.
 - minLen/maxLen: độ dài tên (không tính đuôi). "ngắn" thường maxLen 5-6. null nếu không nói.
 - minScore: điểm chất lượng 0-100. "điểm cao/giá trị" → 70. "khá" → 50. null nếu không nói.

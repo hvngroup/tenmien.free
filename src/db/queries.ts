@@ -1,6 +1,7 @@
-import { and, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, notInArray, or, sql } from 'drizzle-orm';
 import { getDb } from './client';
 import { domains, scores } from './schema';
+import { CITY_TLDS } from '../core/tlds';
 
 export interface FeedFilter {
   tld?: string[]; // ['vn','com.vn']
@@ -35,6 +36,7 @@ export interface FeedRow {
 /** Điều kiện lọc dùng chung cho listDomains + countDomains (DRY). */
 function buildConds(f: FeedFilter) {
   const conds = [eq(domains.status, 'freed' as const)];
+  conds.push(notInArray(domains.tldType, CITY_TLDS)); // bỏ đuôi theo tỉnh/thành
   if (f.tld?.length) conds.push(inArray(domains.tldType, f.tld));
   if (f.minLen != null) conds.push(gte(domains.length, f.minLen));
   if (f.maxLen != null) conds.push(lte(domains.length, f.maxLen));
@@ -110,7 +112,7 @@ export async function tldFacets(): Promise<{ tld: string; n: number }[]> {
   const rows = await db
     .select({ tld: domains.tldType, n: sql<number>`count(*)::int` })
     .from(domains)
-    .where(eq(domains.status, 'freed' as const))
+    .where(and(eq(domains.status, 'freed' as const), notInArray(domains.tldType, CITY_TLDS)))
     .groupBy(domains.tldType)
     .orderBy(desc(sql`count(*)`));
   return rows;
