@@ -7,6 +7,9 @@
   --shadow:0 6px 18px rgba(228,0,43,.10); --shadow-card:0 3px 10px rgba(180,90,30,.10);
 }
 *{box-sizing:border-box}
+/* form controls không kế thừa font mặc định → ép về font thương hiệu (ui-rounded) cho đồng bộ;
+   trước đây button/input/select/pill render ra Arial lạc lõng. */
+button,input,select,textarea,optgroup{font-family:inherit}
 html,body{margin:0;padding:0}
 body{background:var(--bg);background-image:radial-gradient(circle at 12% 0%,#ffe9b8 0,transparent 38%),radial-gradient(circle at 92% 4%,#ffd9d2 0,transparent 34%);background-attachment:fixed;color:var(--text);font:14px/1.55 ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
 a{color:inherit;text-decoration:none}
