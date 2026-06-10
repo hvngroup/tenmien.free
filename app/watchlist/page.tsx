@@ -7,6 +7,7 @@ import { FavButton } from '../FavButton';
 import { CheckButton } from '../CheckButton';
 import { WhyButton } from '../WhyButton';
 import { AnalyzeButton } from '../AnalyzeButton';
+import { TopNav } from '../TopNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,17 +50,14 @@ function Row({ r, i }: { r: FeedRow; i: number }) {
   );
 }
 
-function Header() {
+function Header({ user }: { user?: { email: string } | null }) {
   return (
     <div className="head">
       <div>
         <div className="brand">tênmiền<span className="dot">.free</span></div>
-        <div className="sub">Watchlist của bạn — chọn 1 cái nhận email top 10 mỗi ngày.</div>
+        <div className="sub">Watchlist của bạn — chọn 1 cái nhận top domain qua email mỗi ngày.</div>
       </div>
-      <div className="headcta">
-        <a className="btn" href="/">← Feed</a>
-        <a className="btn" href="/check">⌕ Kiểm tra</a>
-      </div>
+      <TopNav user={user} active="watchlist" />
     </div>
   );
 }
@@ -69,7 +67,7 @@ export default async function WatchlistPage() {
   if (!user) {
     return (
       <div className="wrap">
-        <Header />
+        <Header user={null} />
         <h1 style={{ fontSize: 22 }}>Cần đăng nhập</h1>
         <p className="muted">
           Watchlist chỉ dùng được sau khi <Link href="/login">đăng nhập qua email</Link>.
@@ -84,11 +82,9 @@ export default async function WatchlistPage() {
 
   return (
     <div className="wrap">
-      <Header />
-      <p className="muted" style={{ marginTop: -6, marginBottom: 16 }}>{user.email}</p>
+      <Header user={user} />
 
       <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>✦ Tạo watchlist bằng AI</h2>
-      <p className="muted" style={{ marginTop: 0 }}>Mô tả loại domain — AI tự lọc. Watchlist được chọn 📧 sẽ gửi top 10 qua email mỗi ngày.</p>
       <WatchlistCreate />
 
       {cards.map(({ wl, top }) => (

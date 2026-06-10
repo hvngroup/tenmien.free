@@ -1,4 +1,5 @@
 import { DomainChecker } from '../DomainChecker';
+import { TopNav } from '../TopNav';
 import { getCurrentUser, isBuyOwner } from '../../src/lib/auth';
 
 export const metadata = { title: 'Kiểm tra tên miền .vn — tênmiền.free' };
@@ -19,10 +20,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
           <div className="brand">tênmiền<span className="dot">.free</span></div>
           <div className="sub">Kiểm tra tên miền .vn đã được đăng ký chưa.</div>
         </div>
-        <div className="headcta">
-          <a className="btn" href="/">← Feed</a>
-          <a className="btn" href="/watchlist">📋 Theo dõi</a>
-        </div>
+        <TopNav user={user} active="check" />
       </div>
       <h1 style={{ fontSize: 22, margin: '8px 0 4px' }}>Kiểm tra tên miền</h1>
       <p className="muted" style={{ marginTop: 0, marginBottom: 16 }}>

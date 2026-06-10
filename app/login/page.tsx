@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { getSupabaseBrowser } from '../../src/lib/supabase/client';
+import { TopNav } from '../TopNav';
 
 const configured =
   !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -31,10 +32,14 @@ export default function LoginPage() {
 
   return (
     <div className="wrap">
-      <header className="top">
-        <h1>Đăng nhập tenmienfree.vn</h1>
-        <p>Nhập email, nhận link đăng nhập (magic link). Không cần mật khẩu.</p>
-      </header>
+      <div className="head">
+        <div>
+          <div className="brand">tênmiền<span className="dot">.free</span></div>
+          <div className="sub">Đăng nhập bằng email — nhận magic link, không cần mật khẩu.</div>
+        </div>
+        <TopNav user={null} />
+      </div>
+      <h1 style={{ fontSize: 22, margin: '8px 0 14px' }}>Đăng nhập</h1>
 
       {authErr ? (
         <p className="muted" style={{ color: 'var(--red)' }}>

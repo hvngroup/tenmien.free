@@ -41,7 +41,7 @@ export function WatchlistCreate() {
     <div className="aifilter">
       <form className="aifilter-form" onSubmit={(e) => { e.preventDefault(); create(); }}>
         <span className="aif-spark">✦</span>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Mô tả watchlist mới… (AI tự lọc)" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Mô tả watchlist — watchlist chọn 📧 sẽ gửi top domain qua email mỗi ngày" />
         <button className="btn primary" type="submit" disabled={state === 'saving'}>
           {state === 'saving' ? 'Đang tạo…' : '+ Tạo watchlist'}
         </button>

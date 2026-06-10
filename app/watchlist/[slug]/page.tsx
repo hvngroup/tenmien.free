@@ -8,6 +8,7 @@ import { FavButton } from '../../FavButton';
 import { CheckButton } from '../../CheckButton';
 import { WhyButton } from '../../WhyButton';
 import { AnalyzeButton } from '../../AnalyzeButton';
+import { TopNav } from '../../TopNav';
 
 export const dynamic = 'force-dynamic';
 const PAGE_SIZE = 50;
@@ -129,10 +130,7 @@ export default async function WatchlistDetail({
           <div className="brand">tênmiền<span className="dot">.free</span></div>
           <div className="sub">Watchlist · danh sách như feed.</div>
         </div>
-        <div className="headcta">
-          <a className="btn" href="/watchlist">← Theo dõi</a>
-          <a className="btn" href="/">Feed</a>
-        </div>
+        <TopNav user={user} active="watchlist" />
       </div>
 
       <div className="wl-blockhead" style={{ marginTop: 4 }}>

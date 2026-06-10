@@ -8,6 +8,7 @@ import { AiFilter } from './AiFilter';
 import { AnalyzeButton } from './AnalyzeButton';
 import { FavButton } from './FavButton';
 import { FollowFilterButton } from './FollowFilterButton';
+import { TopNav } from './TopNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -78,10 +79,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + rows.length, total);
-  const advActive = !!(
-    f.tld?.length || f.minLen != null || f.maxLen != null || f.minScore != null ||
-    f.maxScore != null || f.minAge != null || f.maxAge != null || f.keywords?.length
-  );
+  const advCount = [
+    f.tld?.length, f.keywords?.length,
+    f.minLen != null || f.maxLen != null,
+    f.minScore != null || f.maxScore != null,
+    f.minAge != null || f.maxAge != null,
+  ].filter(Boolean).length;
+  const advActive = advCount > 0;
 
   const statusTabs = [
     { key: undefined, label: 'tất cả' },
@@ -97,15 +101,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           <div className="brand">tênmiền<span className="dot">.free</span></div>
           <div className="sub">Tên miền .vn vừa giải phóng (free) từ VNNIC — chấm điểm + brandability AI tự động.</div>
         </div>
-        <div className="headcta">
-          <a className="btn" href="/check">⌕ Kiểm tra</a>
-          <a className="btn" href="/watchlist">📋 Theo dõi</a>
-          {user ? (
-            <span className="btn" title={user.email}>👤 {user.email.split('@')[0]}</span>
-          ) : (
-            <a className="btn primary" href="/login">Đăng nhập</a>
-          )}
-        </div>
+        <TopNav user={user} active="feed" />
       </div>
 
       <div className="hero">
@@ -133,7 +129,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
       <FeedToolbar />
 
       <details className="adv" open={advActive}>
-        <summary>⚙ Bộ lọc nâng cao{advActive ? ' (đang bật)' : ''}</summary>
+        <summary className="adv-sum">
+          <span className="adv-gear">⚙</span>
+          <span>Bộ lọc nâng cao</span>
+          {advCount > 0 ? <span className="adv-badge">{advCount}</span> : null}
+          <span className="adv-chev">▾</span>
+        </summary>
         <form className="advbody" method="get">
           {/* TLD: dropdown gọn thay vì hàng chip dài */}
           <details className="tld-dd">
@@ -172,6 +173,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           {str(sp.q) ? <input type="hidden" name="q" value={str(sp.q)} /> : null}
           {f.sort !== 'score' ? <input type="hidden" name="sort" value={f.sort} /> : null}
           <button className="go" type="submit">Áp dụng</button>
+          {advCount > 0 ? (
+            <a className="adv-clear" href={buildHref(sp, { tld: undefined, minLen: undefined, maxLen: undefined, minScore: undefined, maxScore: undefined, minAge: undefined, maxAge: undefined, kw: undefined, page: undefined })}>✕ Xóa lọc</a>
+          ) : null}
         </form>
       </details>
 
