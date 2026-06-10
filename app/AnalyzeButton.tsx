@@ -8,6 +8,14 @@ interface Analysis {
   valueEstimate: string;
   verdict: string;
   worthBuying: boolean;
+  cached?: boolean;
+  analyzedAt?: string;
+}
+
+function fmtDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 
 function tier(s: number): 'hi' | 'mid' | 'lo' {
@@ -66,7 +74,10 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
                     {data.worthBuying ? '● Đáng đầu tư' : '○ Cân nhắc kỹ'}
                   </span>
                 </div>
-                <div className="cr-foot">Phân tích bởi Claude Sonnet · chỉ tham khảo, không phải lời khuyên đầu tư.</div>
+                <div className="cr-foot">
+                  Phân tích bởi Claude Sonnet · chỉ tham khảo, không phải lời khuyên đầu tư.
+                  {data.cached ? ` · đã lưu ${fmtDate(data.analyzedAt)}` : ''}
+                </div>
               </div>
             ) : null}
           </div>

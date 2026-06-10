@@ -75,6 +75,8 @@ export async function parseFilter(query: string): Promise<ParsedFilter> {
 }
 
 // ---------- 2. Phân tích domain + brandability ----------
+export const ANALYSIS_MODEL = 'claude-sonnet-4-6';
+
 export interface DomainAnalysis {
   meaning: string;
   brandability: number; // 0-100
@@ -110,7 +112,7 @@ Ngắn gọn, thẳng thắn, dựa trên thực tế thị trường .vn.`;
 export async function analyzeDomain(domain: string, score?: number): Promise<DomainAnalysis> {
   const ctx = score != null ? ` (điểm heuristic hiện tại: ${score}/100)` : '';
   const msg = await client().messages.create({
-    model: 'claude-sonnet-4-6',
+    model: ANALYSIS_MODEL,
     max_tokens: 700,
     system: ANALYSIS_SYS,
     output_config: { format: { type: 'json_schema', schema: ANALYSIS_SCHEMA } },

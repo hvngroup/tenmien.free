@@ -6,6 +6,7 @@ import {
   date,
   jsonb,
   bigint,
+  boolean,
   serial,
   index,
   uniqueIndex,
@@ -78,6 +79,22 @@ export const scores = pgTable('scores', {
   scoreVersion: integer('score_version').notNull(),
   reasons: jsonb('reasons').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Cache kết quả phân tích AI (Sonnet) per-domain → khỏi gọi lại API lần sau.
+ * Standalone (không FK domains) để dùng được cho cả domain ngoài feed.
+ */
+export const domainAnalysis = pgTable('domain_analysis', {
+  name: text('name').primaryKey(),
+  meaning: text('meaning').notNull(),
+  brandability: integer('brandability').notNull(),
+  industries: jsonb('industries').notNull(), // string[]
+  valueEstimate: text('value_estimate').notNull(),
+  verdict: text('verdict').notNull(),
+  worthBuying: boolean('worth_buying').notNull(),
+  model: text('model').notNull(),
+  analyzedAt: timestamp('analyzed_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 /** Mốc high-water toàn cục per-table để poll incremental. */
