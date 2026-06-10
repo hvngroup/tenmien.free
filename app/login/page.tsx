@@ -6,27 +6,53 @@ import { TopNav } from '../TopNav';
 const configured =
   !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+/**
+ * Đăng nhập bằng MÃ OTP 6 số (không dùng magic link).
+ * Lý do: magic link là token dùng-1-lần, Gmail/scanner prefetch link → đốt token trước khi
+ * user bấm → "One-time token not found". Mã 6 số không có link nên không bị prefetch.
+ * Email template (Supabase) phải chứa {{ .Token }}.
+ */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [code, setCode] = useState('');
+  const [step, setStep] = useState<'email' | 'code'>('email');
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const authErr =
-    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('error') === 'auth';
 
-  async function submit(e: React.FormEvent) {
+  async function sendCode(e: React.FormEvent) {
     e.preventDefault();
-    setState('sending');
+    setBusy(true);
+    setMsg('');
     try {
-      const sb = getSupabaseBrowser();
-      const { error } = await sb.auth.signInWithOtp({
+      const { error } = await getSupabaseBrowser().auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        options: { shouldCreateUser: true },
       });
       if (error) throw error;
-      setState('sent');
+      setStep('code');
     } catch (err) {
-      setState('error');
-      setMsg(err instanceof Error ? err.message : 'Lỗi gửi magic link');
+      setMsg(err instanceof Error ? err.message : 'Lỗi gửi mã');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    try {
+      const { error } = await getSupabaseBrowser().auth.verifyOtp({
+        email,
+        token: code.trim(),
+        type: 'email',
+      });
+      if (error) throw error;
+      // reload đầy đủ để server component đọc được cookie session vừa set
+      window.location.assign('/watchlist');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Mã không đúng hoặc đã hết hạn');
+      setBusy(false);
     }
   }
 
@@ -35,27 +61,19 @@ export default function LoginPage() {
       <div className="head">
         <div>
           <div className="brand">tênmiền<span className="dot">.free</span></div>
-          <div className="sub">Đăng nhập bằng email — nhận magic link, không cần mật khẩu.</div>
+          <div className="sub">Đăng nhập bằng email — nhận mã 6 số, không cần mật khẩu.</div>
         </div>
         <TopNav user={null} />
       </div>
       <h1 style={{ fontSize: 22, margin: '8px 0 14px' }}>Đăng nhập</h1>
-
-      {authErr ? (
-        <p className="muted" style={{ color: 'var(--red)' }}>
-          Link đăng nhập không hợp lệ hoặc đã hết hạn. Gửi lại magic link bên dưới.
-        </p>
-      ) : null}
 
       {!configured ? (
         <p className="muted">
           Supabase Auth chưa cấu hình (thiếu NEXT_PUBLIC_SUPABASE_URL / ANON_KEY). Ở dev,
           watchlist dùng user giả qua DEV_USER_ID — vào thẳng <a href="/watchlist">/watchlist</a>.
         </p>
-      ) : state === 'sent' ? (
-        <p className="muted">Đã gửi magic link tới <b>{email}</b>. Kiểm tra hộp thư.</p>
-      ) : (
-        <form className="filters" onSubmit={submit}>
+      ) : step === 'email' ? (
+        <form className="filters" onSubmit={sendCode}>
           <div className="grp">
             <input
               className="q"
@@ -67,10 +85,42 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
-          <button className="go" type="submit" disabled={state === 'sending'}>
-            {state === 'sending' ? 'Đang gửi…' : 'Gửi magic link'}
+          <button className="go" type="submit" disabled={busy}>
+            {busy ? 'Đang gửi…' : 'Gửi mã đăng nhập'}
           </button>
-          {state === 'error' ? <span className="muted">{msg}</span> : null}
+          {msg ? <span className="muted" style={{ color: 'var(--red)' }}>{msg}</span> : null}
+        </form>
+      ) : (
+        <form className="filters" onSubmit={verify}>
+          <p className="muted" style={{ width: '100%', margin: '0 0 6px' }}>
+            Đã gửi mã 6 số tới <b>{email}</b>. Nhập mã để đăng nhập.
+          </p>
+          <div className="grp">
+            <input
+              className="q"
+              style={{ width: 160, letterSpacing: 4, fontSize: 18, textAlign: 'center' }}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+              placeholder="••••••"
+              value={code}
+              autoFocus
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            />
+          </div>
+          <button className="go" type="submit" disabled={busy || code.length < 6}>
+            {busy ? 'Đang kiểm tra…' : 'Đăng nhập'}
+          </button>
+          <button
+            type="button"
+            className="pill unknown"
+            onClick={() => { setStep('email'); setCode(''); setMsg(''); }}
+          >
+            ← đổi email
+          </button>
+          {msg ? <span className="muted" style={{ color: 'var(--red)', width: '100%' }}>{msg}</span> : null}
         </form>
       )}
     </div>
