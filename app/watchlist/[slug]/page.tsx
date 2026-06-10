@@ -6,7 +6,6 @@ import { listFavoriteNames } from '../../../src/db/favorites';
 import { WatchlistControls } from '../../WatchlistUI';
 import { FavButton } from '../../FavButton';
 import { CheckButton } from '../../CheckButton';
-import { WhyButton } from '../../WhyButton';
 import { AnalyzeButton } from '../../AnalyzeButton';
 import { TopNav } from '../../TopNav';
 
@@ -45,7 +44,6 @@ function Row({ r, i }: { r: FeedRow; i: number }) {
       <div className="score">
         <span className={`t-${tr}`}>{shown}</span>
         {r.aiBrandability != null ? <span className="ai-mark">✦</span> : null}
-        <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
       </div>
       <div className="status">
         <CheckButton domain={r.name} cached={r.dnsStatus} />

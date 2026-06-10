@@ -54,8 +54,8 @@ export function WhoisModal({ domain }: { domain: string }) {
 
   return (
     <>
-      <button className="why-trigger" onClick={load} title={`Whois đầy đủ của ${domain}`}>
-        whois ↗
+      <button className="whois-btn" onClick={load} title={`Whois đầy đủ của ${domain}`}>
+        whois
       </button>
 
       {open ? createPortal(

@@ -2,7 +2,6 @@ import { listDomains, countDomains, tldFacets, type FeedFilter } from '../src/db
 import { getCurrentUser } from '../src/lib/auth';
 import { listFavoriteNames } from '../src/db/favorites';
 import { CheckButton } from './CheckButton';
-import { WhyButton } from './WhyButton';
 import { FeedToolbar } from './FeedToolbar';
 import { AiFilter } from './AiFilter';
 import { AnalyzeButton } from './AnalyzeButton';
@@ -89,14 +88,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
       <div className="head">
         <div>
           <h1 className="brand">tênmiền<span className="dot">.free</span></h1>
-          <div className="sub">Tên miền .vn vừa giải phóng (free) từ VNNIC — chấm điểm + brandability AI tự động.</div>
+          <div className="sub">Tên miền .vn được giải phóng (free) từ VNNIC.</div>
+          <div className="headstat">
+            <b>{total.toLocaleString('vi-VN')}</b> tên miền
+            {todayCount > 0 ? <> · <span className="today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</span></> : null}
+          </div>
         </div>
         <TopNav user={user} active="feed" />
-      </div>
-
-      <div className="hero">
-        <div className="big">{total.toLocaleString('vi-VN')} <small>tên miền</small></div>
-        {todayCount > 0 ? <span className="today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</span> : null}
       </div>
 
       {/* AI Smart Filter: mô tả tự nhiên → bộ lọc */}
@@ -139,7 +137,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               <div className="score">
                 <span className={`t-${tr}`}>{shown}</span>
                 {r.aiBrandability != null ? <span className="ai-mark" title="Brandability do AI chấm">✦</span> : null}
-                <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
               </div>
               <div className="status">
                 <CheckButton domain={r.name} cached={r.dnsStatus} />
