@@ -45,6 +45,22 @@ a{color:inherit;text-decoration:none}
 .tld-pop{position:absolute;z-index:10;top:calc(100% + 6px);left:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-wrap:wrap;gap:6px;width:300px;box-shadow:0 12px 34px rgba(180,90,30,.18)}
 select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 12px;font-size:13px}
 
+/* Khu vực lọc GỘP (tìm + sort + ngày + trạng thái + nâng cao) */
+.filterbar{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:10px}
+.fb-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fb-top .search{flex:1;min-width:200px}
+.fb-top .search input{background:var(--bg)}
+.fb-toggle{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:2px solid var(--line);border-radius:11px;padding:8px 13px;font-size:13px;font-weight:700;color:var(--text);cursor:pointer;font-family:inherit;white-space:nowrap}
+.fb-toggle:hover{border-color:var(--accent-bd)}
+.fb-toggle.on{border-color:var(--accent);color:var(--accent)}
+.fb-mid{display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fb-adv{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:12px}
+.fb-grp{display:flex;gap:6px;align-items:center}
+.fb-grp>label{color:var(--muted);font-size:12px;font-weight:600}
+.fb-grp input[type=number]{width:60px;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 8px;font-size:12px}
+.fb-tld{flex-basis:100%;align-items:flex-start}
+.fb-tld>label{margin-top:5px}
+
 /* Advanced filters (details) */
 .adv{margin-bottom:10px}
 .adv>summary{list-style:none;cursor:pointer;color:var(--text);background:var(--panel);border:2px solid var(--line);border-radius:11px;padding:9px 14px;font-size:13px;font-weight:700;display:inline-flex;gap:8px;align-items:center;width:fit-content;box-shadow:var(--shadow-card);transition:border-color .15s}

@@ -75,23 +75,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   ]);
   const user = await getCurrentUser();
   const favSet = user ? await listFavoriteNames(user.id) : new Set<string>();
-  const active = new Set(f.tld ?? []);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + rows.length, total);
-  const advCount = [
-    f.tld?.length, f.keywords?.length,
-    f.minLen != null || f.maxLen != null,
-    f.minScore != null || f.maxScore != null,
-    f.minAge != null || f.maxAge != null,
-  ].filter(Boolean).length;
-  const advActive = advCount > 0;
-
-  const statusTabs = [
-    { key: undefined, label: 'tất cả' },
-    { key: 'available', label: 'còn trống' },
-    { key: 'taken', label: 'đã đăng ký' },
-  ] as const;
+  const advActive = !!(
+    f.tld?.length || f.keywords?.length || f.minLen != null || f.maxLen != null ||
+    f.minScore != null || f.maxScore != null || f.minAge != null || f.maxAge != null
+  );
   const sinceLabel = f.since === 'today' ? 'hôm nay' : f.since === '7d' ? '7 ngày qua' : '30 ngày qua';
 
   return (
@@ -125,67 +115,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
         </div>
       ) : null}
 
-      {/* Search real-time + cửa sổ ngày + sort (client) */}
-      <FeedToolbar />
-
-      <details className="adv" open={advActive}>
-        <summary className="adv-sum">
-          <span className="adv-gear">⚙</span>
-          <span>Bộ lọc nâng cao</span>
-          {advCount > 0 ? <span className="adv-badge">{advCount}</span> : null}
-          <span className="adv-chev">▾</span>
-        </summary>
-        <form className="advbody" method="get">
-          {/* TLD: dropdown gọn thay vì hàng chip dài */}
-          <details className="tld-dd">
-            <summary>đuôi{f.tld?.length ? ` · ${f.tld.length} chọn` : ''} ▾</summary>
-            <div className="tld-pop">
-              {facets.slice(0, 16).map((fc) => {
-                const cur = new Set(f.tld ?? []);
-                cur.has(fc.tld) ? cur.delete(fc.tld) : cur.add(fc.tld);
-                return (
-                  <a key={fc.tld} className={`chip${active.has(fc.tld) ? ' on' : ''}`} href={buildHref(sp, { tld: cur.size ? [...cur].join(',') : undefined, page: undefined })}>
-                    .{fc.tld} <span className="muted">{fc.n}</span>
-                  </a>
-                );
-              })}
-            </div>
-          </details>
-          <div className="grp"><label>độ dài</label>
-            <input name="minLen" type="number" min={1} placeholder="min" defaultValue={str(sp.minLen) ?? ''} />
-            <span className="muted">–</span>
-            <input name="maxLen" type="number" min={1} placeholder="max" defaultValue={str(sp.maxLen) ?? ''} />
-          </div>
-          <div className="grp"><label>tuổi (năm)</label>
-            <input name="minAge" type="number" min={0} placeholder="min" defaultValue={str(sp.minAge) ?? ''} />
-            <span className="muted">–</span>
-            <input name="maxAge" type="number" min={0} placeholder="max" defaultValue={str(sp.maxAge) ?? ''} />
-          </div>
-          <div className="grp"><label>điểm</label>
-            <input name="minScore" type="number" min={0} max={100} placeholder="min" defaultValue={str(sp.minScore) ?? ''} />
-            <span className="muted">–</span>
-            <input name="maxScore" type="number" min={0} max={100} placeholder="max" defaultValue={str(sp.maxScore) ?? ''} />
-          </div>
-          {f.tld?.length ? <input type="hidden" name="tld" value={f.tld.join(',')} /> : null}
-          {f.keywords?.length ? <input type="hidden" name="kw" value={f.keywords.join(',')} /> : null}
-          {f.dnsStatus ? <input type="hidden" name="dns" value={f.dnsStatus} /> : null}
-          {f.since ? <input type="hidden" name="since" value={f.since} /> : null}
-          {str(sp.q) ? <input type="hidden" name="q" value={str(sp.q)} /> : null}
-          {f.sort !== 'score' ? <input type="hidden" name="sort" value={f.sort} /> : null}
-          <button className="go" type="submit">Áp dụng</button>
-          {advCount > 0 ? (
-            <a className="adv-clear" href={buildHref(sp, { tld: undefined, minLen: undefined, maxLen: undefined, minScore: undefined, maxScore: undefined, minAge: undefined, maxAge: undefined, kw: undefined, page: undefined })}>✕ Xóa lọc</a>
-          ) : null}
-        </form>
-      </details>
+      {/* Khu vực lọc GỘP: tìm + sort + ngày + trạng thái + bộ lọc nâng cao */}
+      <FeedToolbar facets={facets} />
 
       <div className="metarow">
         <div>Hiển thị <b>{from}–{to}</b> trong <b>{total.toLocaleString('vi-VN')}</b> tên miền · {sinceLabel} · trang {page}/{totalPages}</div>
-        <div className="statustabs">
-          {statusTabs.map((t) => (
-            <a key={t.label} className={(f.dnsStatus ?? undefined) === t.key ? 'on' : ''} href={buildHref(sp, { dns: t.key, page: undefined })}>{t.label}</a>
-          ))}
-        </div>
       </div>
 
       <div className="list">
