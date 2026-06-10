@@ -99,6 +99,10 @@ export function DomainChecker({ initial = '' }: { initial?: string }) {
               {data.price != null ? (
                 <div className="cr-price">Giá đăng ký: <b>{vnd(data.price)}/năm</b>{data.premium ? ' (premium)' : ''}</div>
               ) : null}
+              {/* Đăng ký 1-click qua BKNS /domain/order — defer cho gói Premium sau này. */}
+              <button className="btn" disabled title="Sắp có cho gói Premium" style={{ marginTop: 12, opacity: 0.7 }}>
+                🔒 Đăng ký nhanh (Premium · sắp có)
+              </button>
             </div>
           )}
           <div className="cr-foot">Nguồn: BKNS{data.source ? ` · ${data.source}` : ''}</div>

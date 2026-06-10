@@ -2,6 +2,8 @@ import { listDomains, countDomains, tldFacets, type FeedFilter } from '../src/db
 import { CheckButton } from './CheckButton';
 import { WhyButton } from './WhyButton';
 import { FeedToolbar } from './FeedToolbar';
+import { AiFilter } from './AiFilter';
+import { AnalyzeButton } from './AnalyzeButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,11 +28,16 @@ function parseFilter(sp: SP): FeedFilter {
   const sortRaw = str(sp.sort);
   const dnsRaw = str(sp.dns);
   const sinceRaw = str(sp.since);
+  const kw = str(sp.kw);
   return {
     tld: tld ? tld.split(',').filter(Boolean) : undefined,
     minLen: num(str(sp.minLen)),
     maxLen: num(str(sp.maxLen)),
     minScore: num(str(sp.minScore)),
+    maxScore: num(str(sp.maxScore)),
+    minAge: num(str(sp.minAge)),
+    maxAge: num(str(sp.maxAge)),
+    keywords: kw ? kw.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
     q: str(sp.q) || undefined,
     dnsStatus: dnsRaw === 'taken' || dnsRaw === 'available' ? dnsRaw : undefined,
     since: sinceRaw === 'today' || sinceRaw === '7d' ? sinceRaw : undefined,
@@ -38,7 +45,7 @@ function parseFilter(sp: SP): FeedFilter {
   };
 }
 
-const HREF_KEYS = ['tld', 'minLen', 'maxLen', 'minScore', 'q', 'dns', 'since', 'sort', 'page'] as const;
+const HREF_KEYS = ['tld', 'minLen', 'maxLen', 'minScore', 'maxScore', 'minAge', 'maxAge', 'kw', 'q', 'dns', 'since', 'sort', 'page'] as const;
 function buildHref(sp: SP, o: Partial<Record<(typeof HREF_KEYS)[number], string | undefined>>): string {
   const p = new URLSearchParams();
   for (const k of HREF_KEYS) {
@@ -65,7 +72,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : offset + 1;
   const to = Math.min(offset + rows.length, total);
-  const advActive = !!(f.tld?.length || f.minLen != null || f.maxLen != null || f.minScore != null);
+  const advActive = !!(
+    f.tld?.length || f.minLen != null || f.maxLen != null || f.minScore != null ||
+    f.maxScore != null || f.minAge != null || f.maxAge != null || f.keywords?.length
+  );
 
   const statusTabs = [
     { key: undefined, label: 'tất cả' },
@@ -93,6 +103,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
         {todayCount > 0 ? <span className="today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</span> : null}
       </div>
 
+      {/* AI Smart Filter: mô tả tự nhiên → bộ lọc */}
+      <AiFilter />
+      {str(sp.ai) ? (
+        <div className="ai-applied">✦ AI đã hiểu: <b>{str(sp.ai)}</b> · <a href="/">xóa lọc</a></div>
+      ) : null}
+
       {/* Search real-time + cửa sổ ngày + sort (client) */}
       <FeedToolbar />
 
@@ -119,8 +135,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
             <span className="muted">–</span>
             <input name="maxLen" type="number" min={1} placeholder="max" defaultValue={str(sp.maxLen) ?? ''} />
           </div>
-          <div className="grp"><label>điểm ≥</label><input name="minScore" type="number" min={0} max={100} placeholder="0" defaultValue={str(sp.minScore) ?? ''} /></div>
+          <div className="grp"><label>tuổi (năm)</label>
+            <input name="minAge" type="number" min={0} placeholder="min" defaultValue={str(sp.minAge) ?? ''} />
+            <span className="muted">–</span>
+            <input name="maxAge" type="number" min={0} placeholder="max" defaultValue={str(sp.maxAge) ?? ''} />
+          </div>
+          <div className="grp"><label>điểm</label>
+            <input name="minScore" type="number" min={0} max={100} placeholder="min" defaultValue={str(sp.minScore) ?? ''} />
+            <span className="muted">–</span>
+            <input name="maxScore" type="number" min={0} max={100} placeholder="max" defaultValue={str(sp.maxScore) ?? ''} />
+          </div>
           {f.tld?.length ? <input type="hidden" name="tld" value={f.tld.join(',')} /> : null}
+          {f.keywords?.length ? <input type="hidden" name="kw" value={f.keywords.join(',')} /> : null}
           {f.dnsStatus ? <input type="hidden" name="dns" value={f.dnsStatus} /> : null}
           {f.since ? <input type="hidden" name="since" value={f.since} /> : null}
           {str(sp.q) ? <input type="hidden" name="q" value={str(sp.q)} /> : null}
@@ -157,6 +183,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                 <div className="bar"><i className={`bar-${tr}`} style={{ width: `${r.score}%` }} /></div>
               </div>
               <div className="act">
+                <AnalyzeButton domain={r.name} score={r.score} />
                 <CheckButton domain={r.name} cached={r.dnsStatus} />
                 <a className="iconbtn" href="/watchlist" title="Thêm vào watchlist">★</a>
               </div>

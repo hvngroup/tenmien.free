@@ -7,6 +7,9 @@ export interface FeedFilter {
   minLen?: number;
   maxLen?: number;
   minScore?: number;
+  maxScore?: number;
+  minAge?: number; // tuổi đời tối thiểu (năm)
+  maxAge?: number;
   q?: string; // keyword trong tên (1 chuỗi)
   keywords?: string[]; // khớp nếu tên chứa BẤT KỲ keyword (OR) — dùng cho watchlist
   dnsStatus?: 'taken' | 'available'; // lọc theo trạng thái đăng ký
@@ -36,6 +39,9 @@ function buildConds(f: FeedFilter) {
   if (f.minLen != null) conds.push(gte(domains.length, f.minLen));
   if (f.maxLen != null) conds.push(lte(domains.length, f.maxLen));
   if (f.minScore != null) conds.push(gte(scores.score, f.minScore));
+  if (f.maxScore != null) conds.push(lte(scores.score, f.maxScore));
+  if (f.minAge != null) conds.push(gte(domains.ageYears, f.minAge));
+  if (f.maxAge != null) conds.push(lte(domains.ageYears, f.maxAge));
   if (f.q) conds.push(ilike(domains.name, `%${f.q}%`));
   if (f.keywords?.length) {
     const ors = f.keywords.map((k) => ilike(domains.name, `%${k}%`));

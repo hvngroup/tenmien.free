@@ -63,7 +63,7 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 
 /* List rows */
 .list{display:flex;flex-direction:column}
-.row{display:grid;grid-template-columns:30px 1fr 60px 130px 150px;gap:14px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:30px 1fr 54px 116px 184px;gap:12px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
 .row:hover{background:var(--panel)}
 .idx{color:var(--muted2);font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
 .dom{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -178,3 +178,24 @@ button.chip{cursor:pointer}
   .seg a{padding:6px 10px}
 }
 .cr-price{margin-top:10px;font-size:15px;color:var(--accent)}
+
+/* ───────── AI features ───────── */
+.aifilter{margin:4px 0 12px;background:linear-gradient(180deg,var(--accent-dim),var(--panel));border:1px solid var(--accent-bd);border-radius:12px;padding:12px}
+.aifilter-form{display:flex;gap:8px;align-items:center}
+.aif-spark{color:var(--accent);font-size:16px}
+.aifilter-form input{flex:1;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:10px 12px;font-size:14px}
+.aif-err{color:var(--red);font-size:13px;margin-top:8px}
+.aif-ex{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.aif-chip{background:var(--bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer}
+.aif-chip:hover{color:var(--accent);border-color:var(--accent-bd)}
+.ai-applied{background:var(--accent-dim);border:1px solid var(--accent-bd);color:var(--text);border-radius:9px;padding:9px 12px;font-size:13px;margin-bottom:12px}
+.ai-applied a{color:var(--accent);text-decoration:underline}
+.ai-trigger{background:none;border:none;color:var(--accent);font-size:14px;cursor:pointer;padding:0 2px}
+.ai-trigger:hover{filter:brightness(1.3)}
+.ai-card{max-width:520px}
+.ai-body{display:flex;flex-direction:column;gap:2px}
+.ai-row{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.5}
+.ai-k{color:var(--muted);font-size:13px}
+.ai-brand{display:flex;align-items:center}
+.ai-verdict{margin-top:12px}
+@media(max-width:680px){.ai-row{grid-template-columns:1fr}.ai-k{font-size:12px}}

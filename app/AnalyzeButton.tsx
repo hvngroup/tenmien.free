@@ -1,0 +1,77 @@
+'use client';
+import { useState } from 'react';
+
+interface Analysis {
+  meaning: string;
+  brandability: number;
+  industries: string[];
+  valueEstimate: string;
+  verdict: string;
+  worthBuying: boolean;
+}
+
+function tier(s: number): 'hi' | 'mid' | 'lo' {
+  return s >= 70 ? 'hi' : s >= 40 ? 'mid' : 'lo';
+}
+
+export function AnalyzeButton({ domain, score }: { domain: string; score?: number }) {
+  const [open, setOpen] = useState(false);
+  const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [data, setData] = useState<Analysis | null>(null);
+  const [err, setErr] = useState('');
+
+  async function load() {
+    setOpen(true);
+    if (state === 'done' || state === 'loading') return;
+    setState('loading'); setErr('');
+    try {
+      const r = await fetch(`/api/ai/analyze?domain=${encodeURIComponent(domain)}${score != null ? `&score=${score}` : ''}`);
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'lỗi AI');
+      setData(j); setState('done');
+    } catch (e) {
+      setState('error'); setErr(e instanceof Error ? e.message : 'lỗi');
+    }
+  }
+
+  return (
+    <>
+      <button className="ai-trigger" onClick={load} title="Phân tích AI">✦</button>
+      {open ? (
+        <div className="why-overlay" onClick={() => setOpen(false)}>
+          <div className="why-card ai-card" onClick={(e) => e.stopPropagation()}>
+            <div className="why-head">
+              <b>✦ Phân tích AI — {domain}</b>
+              <button className="iconbtn" onClick={() => setOpen(false)}>✕</button>
+            </div>
+            {state === 'loading' ? <div className="muted" style={{ padding: 16 }}>Đang phân tích…</div> : null}
+            {state === 'error' ? <div className="checker-err" style={{ padding: 16 }}>{err}</div> : null}
+            {state === 'done' && data ? (
+              <div className="ai-body">
+                <div className="ai-row"><span className="ai-k">Ý nghĩa</span><span>{data.meaning}</span></div>
+                <div className="ai-row">
+                  <span className="ai-k">Brandability</span>
+                  <span className="ai-brand">
+                    <b className={`t-${tier(data.brandability)}`}>{data.brandability}</b>/100
+                    <span className="bar" style={{ display: 'inline-block', width: 90, marginLeft: 8 }}>
+                      <i className={`bar-${tier(data.brandability)}`} style={{ width: `${data.brandability}%` }} />
+                    </span>
+                  </span>
+                </div>
+                <div className="ai-row"><span className="ai-k">Ngành phù hợp</span><span>{data.industries.join(', ')}</span></div>
+                <div className="ai-row"><span className="ai-k">Ước tính giá trị</span><span>{data.valueEstimate}</span></div>
+                <div className="ai-row"><span className="ai-k">Kết luận</span><span>{data.verdict}</span></div>
+                <div className="ai-verdict">
+                  <span className={`pill ${data.worthBuying ? 'free' : 'taken'}`}>
+                    {data.worthBuying ? '● Đáng đầu tư' : '○ Cân nhắc kỹ'}
+                  </span>
+                </div>
+                <div className="cr-foot">Phân tích bởi Claude Sonnet · chỉ tham khảo, không phải lời khuyên đầu tư.</div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
