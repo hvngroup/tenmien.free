@@ -124,48 +124,71 @@ Ngắn gọn, thẳng thắn, dựa trên thực tế thị trường .vn.
 
 ${BRANDABILITY_RUBRIC}`;
 
-// ---------- 3. Brandability hàng loạt (rerank top domain) ----------
-// CÙNG model + CÙNG rubric với phân tích lẻ → điểm batch ≈ điểm khi bấm ✦ AI.
+// ---------- 3. Phân tích ĐẦY ĐỦ hàng loạt (rerank + cache luôn) ----------
+// CÙNG model + rubric với phân tích lẻ. Trả full analysis MỖI domain → lưu cache
+// domain_analysis luôn để user bấm ✦ AI là có sẵn, không gọi lại API.
 export const BRAND_MODEL = ANALYSIS_MODEL;
 
-const BRAND_BATCH_SCHEMA = {
+const ANALYZE_BATCH_SCHEMA = {
   type: 'object',
   properties: {
-    scores: {
+    results: {
       type: 'array',
       items: {
         type: 'object',
-        properties: { index: { type: 'integer' }, brandability: { type: 'integer' } },
-        required: ['index', 'brandability'],
+        properties: {
+          index: { type: 'integer' },
+          meaning: { type: 'string' },
+          brandability: { type: 'integer' },
+          industries: { type: 'array', items: { type: 'string' } },
+          valueEstimate: { type: 'string' },
+          verdict: { type: 'string' },
+          worthBuying: { type: 'boolean' },
+        },
+        required: ['index', 'meaning', 'brandability', 'industries', 'valueEstimate', 'verdict', 'worthBuying'],
         additionalProperties: false,
       },
     },
   },
-  required: ['scores'],
+  required: ['results'],
   additionalProperties: false,
 } as const;
 
-const BRAND_SYS = `${BRANDABILITY_RUBRIC}
+const BATCH_ANALYSIS_SYS = `Bạn là chuyên gia định giá tên miền .vn. Với MỖI tên miền trong danh sách (theo index), trả phân tích đầy đủ:
+- meaning: ý nghĩa/cách đọc (1-2 câu, tiếng Việt).
+- brandability: theo RUBRIC bên dưới.
+- industries: 1-3 ngành phù hợp.
+- valueEstimate: ước tính giá bán lại VN (vd "Trung bình – 5-30 triệu"), thực tế không thổi phồng.
+- verdict: 1 câu kết luận có nên ôm không.
+- worthBuying: true nếu đáng đăng ký đầu tư.
+Ngắn gọn, thẳng thắn.
 
-Chấm brandability cho TỪNG tên miền trong danh sách theo SỐ THỨ TỰ (index), bám sát mốc neo trên để nhất quán.`;
+${BRANDABILITY_RUBRIC}`;
 
-/** Chấm brandability 1 lô domain trong 1 call (rẻ/nhanh). Map theo INDEX nên không lệch tên. Trả Map name→điểm. */
-export async function brandabilityBatch(domains: string[]): Promise<Map<string, number>> {
-  if (domains.length === 0) return new Map();
+/** Phân tích ĐẦY ĐỦ 1 lô domain trong 1 call. Map theo INDEX. Trả Map name→DomainAnalysis. */
+export async function analyzeBatch(domains: string[]): Promise<Map<string, DomainAnalysis>> {
+  const map = new Map<string, DomainAnalysis>();
+  if (domains.length === 0) return map;
   const list = domains.map((d, i) => `${i + 1}. ${d}`).join('\n');
   const msg = await client().messages.create({
     model: BRAND_MODEL,
-    max_tokens: 2048,
-    system: BRAND_SYS,
-    output_config: { format: { type: 'json_schema', schema: BRAND_BATCH_SCHEMA } },
-    messages: [{ role: 'user', content: `Chấm brandability (0-100) cho từng tên miền, trả về theo index:\n${list}` }],
+    max_tokens: 8000,
+    system: BATCH_ANALYSIS_SYS,
+    output_config: { format: { type: 'json_schema', schema: ANALYZE_BATCH_SCHEMA } },
+    messages: [{ role: 'user', content: `Phân tích từng tên miền (trả về theo index):\n${list}` }],
   } as Anthropic.MessageCreateParamsNonStreaming);
-  const out = firstJson(msg) as { scores: { index: number; brandability: number }[] };
-  const map = new Map<string, number>();
-  for (const s of out.scores) {
-    const d = domains[s.index - 1];
+  const out = firstJson(msg) as { results: ({ index: number } & DomainAnalysis)[] };
+  for (const r of out.results) {
+    const d = domains[r.index - 1];
     if (!d) continue;
-    map.set(d, Math.max(0, Math.min(100, Math.round(s.brandability))));
+    map.set(d, {
+      meaning: r.meaning,
+      brandability: Math.max(0, Math.min(100, Math.round(r.brandability))),
+      industries: r.industries,
+      valueEstimate: r.valueEstimate,
+      verdict: r.verdict,
+      worthBuying: r.worthBuying,
+    });
   }
   return map;
 }
