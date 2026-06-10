@@ -96,18 +96,18 @@ export default function LoginPage() {
       ) : (
         <form className="filters" onSubmit={verify}>
           <p className="muted" style={{ width: '100%', margin: '0 0 6px' }}>
-            Đã gửi mã 6 số tới <b>{email}</b>. Nhập mã để đăng nhập.
+            Đã gửi mã tới <b>{email}</b>. Nhập mã trong email để đăng nhập.
           </p>
           <div className="grp">
             <input
               className="q"
-              style={{ width: 160, letterSpacing: 4, fontSize: 18, textAlign: 'center' }}
+              style={{ width: 190, letterSpacing: 6, fontSize: 18, textAlign: 'center' }}
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
-              maxLength={6}
+              maxLength={8}
               required
-              placeholder="••••••"
+              placeholder="mã 6–8 số"
               value={code}
               autoFocus
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
