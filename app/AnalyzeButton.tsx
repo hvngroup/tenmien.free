@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 interface Analysis {
@@ -28,10 +28,13 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [data, setData] = useState<Analysis | null>(null);
   const [err, setErr] = useState('');
+  const started = useRef(false); // chống gọi 2 lần khi hover-prefetch rồi click
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function load() {
-    setOpen(true);
-    if (state === 'done' || state === 'loading') return;
+  // chạy phân tích đúng 1 lần (dùng cho cả prefetch khi hover lẫn khi mở modal)
+  async function fetchOnce() {
+    if (started.current) return;
+    started.current = true;
     setState('loading'); setErr('');
     try {
       const r = await fetch(`/api/ai/analyze?domain=${encodeURIComponent(domain)}${score != null ? `&score=${score}` : ''}`);
@@ -39,13 +42,18 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
       if (!r.ok) throw new Error(j.error || 'lỗi AI');
       setData(j); setState('done');
     } catch (e) {
+      started.current = false; // cho phép thử lại
       setState('error'); setErr(e instanceof Error ? e.message : 'lỗi');
     }
   }
+  function openModal() { setOpen(true); fetchOnce(); }
+  // prefetch nếu cursor đậu trên nút ≥150ms (bỏ qua lướt nhanh) → bấm vào là gần như có sẵn
+  function onEnter() { hoverTimer.current = setTimeout(fetchOnce, 150); }
+  function onLeave() { if (hoverTimer.current) { clearTimeout(hoverTimer.current); hoverTimer.current = null; } }
 
   return (
     <>
-      <button className="ai-trigger" onClick={load} title="Phân tích AI · brandability">✦ AI</button>
+      <button className="ai-trigger" onMouseEnter={onEnter} onMouseLeave={onLeave} onClick={openModal} title="Phân tích AI · brandability">✦ AI</button>
       {open ? createPortal(
         <div className="why-overlay" onClick={() => setOpen(false)}>
           <div className="why-card ai-card" onClick={(e) => e.stopPropagation()}>
@@ -76,7 +84,7 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
                   </span>
                 </div>
                 <div className="cr-foot">
-                  Phân tích bởi Claude Sonnet · chỉ tham khảo, không phải lời khuyên đầu tư.
+                  Phân tích bởi Claude · chỉ tham khảo, không phải lời khuyên đầu tư.
                   {data.cached ? ` · đã lưu ${fmtDate(data.analyzedAt)}` : ''}
                 </div>
               </div>

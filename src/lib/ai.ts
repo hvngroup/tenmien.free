@@ -81,6 +81,8 @@ export async function parseFilter(query: string): Promise<ParsedFilter> {
 
 // ---------- 2. Phân tích domain + brandability ----------
 export const ANALYSIS_MODEL = 'claude-sonnet-4-6';
+/** Model cho phân tích ON-DEMAND (bấm ✦ AI): Haiku nhanh hơn ~30%, chất lượng tương đương. */
+export const ONDEMAND_MODEL = 'claude-haiku-4-5';
 
 /**
  * Rubric brandability CHUNG cho cả phân tích lẻ lẫn batch — MỐC NEO rõ ràng giúp
@@ -249,13 +251,21 @@ export async function suggestDomains(keyword: string): Promise<DomainIdea[]> {
     .slice(0, 8);
 }
 
-export async function analyzeDomain(domain: string, score?: number): Promise<DomainAnalysis> {
+export async function analyzeDomain(
+  domain: string,
+  score?: number,
+  opts?: { model?: string; effort?: 'low' | 'medium' | 'high' },
+): Promise<DomainAnalysis> {
   const ctx = score != null ? ` (điểm heuristic hiện tại: ${score}/100)` : '';
+  const output_config: Record<string, unknown> = {
+    format: { type: 'json_schema', schema: ANALYSIS_SCHEMA },
+  };
+  if (opts?.effort) output_config.effort = opts.effort;
   const msg = await client().messages.create({
-    model: ANALYSIS_MODEL,
+    model: opts?.model ?? ANALYSIS_MODEL,
     max_tokens: 700,
     system: ANALYSIS_SYS,
-    output_config: { format: { type: 'json_schema', schema: ANALYSIS_SCHEMA } },
+    output_config,
     messages: [{ role: 'user', content: `Phân tích tên miền: ${domain}${ctx}` }],
   } as Anthropic.MessageCreateParamsNonStreaming);
   return firstJson(msg) as DomainAnalysis;
