@@ -93,7 +93,7 @@ export async function persistRows(
     await db.insert(scores).values(
       c.map((r) => {
         const s = score({ label: r.domainLabel, sld: r.sldName, ageYears: r.domainAge }, dicts);
-        return { name: r.domainName, score: s.score, scoreVersion: s.version, reasons: s.reasons };
+        return { name: r.domainName, score: s.score, scoreVersion: s.version, reasons: s.reasons, isAbbr: s.isAbbr };
       }),
     ).onConflictDoNothing();
   }

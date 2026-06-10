@@ -37,6 +37,7 @@ export interface FeedRow {
 function buildConds(f: FeedFilter) {
   const conds = [eq(domains.status, 'freed' as const)];
   conds.push(notInArray(domains.tldType, CITY_TLDS)); // bỏ đuôi theo tỉnh/thành
+  conds.push(eq(scores.isAbbr, false)); // bỏ tên viết tắt / không phát âm được
   if (f.tld?.length) conds.push(inArray(domains.tldType, f.tld));
   if (f.minLen != null) conds.push(gte(domains.length, f.minLen));
   if (f.maxLen != null) conds.push(lte(domains.length, f.maxLen));

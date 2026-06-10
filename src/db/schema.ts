@@ -78,6 +78,8 @@ export const scores = pgTable('scores', {
   score: integer('score').notNull(),
   scoreVersion: integer('score_version').notNull(),
   reasons: jsonb('reasons').notNull(),
+  /** Tên viết tắt / không phát âm được → loại khỏi feed. */
+  isAbbr: boolean('is_abbr').notNull().default(false),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

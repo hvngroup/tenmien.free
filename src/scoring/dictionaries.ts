@@ -48,6 +48,14 @@ export const seedDictionaries: Dictionaries = {
  */
 let _cache: Dictionaries | undefined;
 
+/**
+ * Lọc nhiễu: từ/âm tiết THẬT luôn có nguyên âm và ≥2 ký tự. File nguồn lẫn chữ cái
+ * đơn (a–z) + acronym không nguyên âm (clb, gdp, db, nv…) → segment phủ được mọi chuỗi
+ * rác, khiến viết tắt không bị phát hiện. Brand giữ nguyên (fpt, ibm… acronym hợp lệ).
+ */
+const hasVowel = (w: string) => /[aeiouy]/.test(w);
+const denoise = (set: Set<string>) => new Set([...set].filter((w) => w.length >= 2 && hasVowel(w)));
+
 export function loadDictionaries(): Dictionaries {
   if (_cache) return _cache;
   try {
@@ -60,8 +68,8 @@ export function loadDictionaries(): Dictionaries {
           .filter(Boolean),
       );
     _cache = {
-      enWords: read('en-words.txt'),
-      viSyllables: read('vi-syllables.txt'),
+      enWords: denoise(read('en-words.txt')),
+      viSyllables: denoise(read('vi-syllables.txt')),
       brands: read('brands.txt'),
     };
   } catch {
