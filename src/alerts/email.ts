@@ -7,7 +7,7 @@ function resendKey(): string {
   if (!k) throw new Error('RESEND_API_KEY chưa set');
   return k;
 }
-const FROM = process.env.EMAIL_FROM ?? 'tenmienfree.vn <alerts@tenmienfree.vn>';
+const FROM = process.env.EMAIL_FROM ?? 'tênmiền.free <noreply@tenmien.free>';
 
 /** Gửi 1 email qua Resend. Trả về ok. */
 export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
