@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 interface WhoisData {
   domain: string;
@@ -57,7 +58,7 @@ export function WhoisModal({ domain }: { domain: string }) {
         whois ↗
       </button>
 
-      {open ? (
+      {open ? createPortal(
         <div className="why-overlay" onClick={() => setOpen(false)}>
           <div className="why-card" onClick={(e) => e.stopPropagation()}>
             <div className="why-head">
@@ -89,7 +90,8 @@ export function WhoisModal({ domain }: { domain: string }) {
 
             <div className="why-foot">Nguồn: BKNS · relay VNNIC{data?.source ? ` (${data.source})` : ''}</div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );

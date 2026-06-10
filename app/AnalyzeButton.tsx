@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 interface Analysis {
   meaning: string;
@@ -45,7 +46,7 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
   return (
     <>
       <button className="ai-trigger" onClick={load} title="Phân tích AI · brandability">✦ AI</button>
-      {open ? (
+      {open ? createPortal(
         <div className="why-overlay" onClick={() => setOpen(false)}>
           <div className="why-card ai-card" onClick={(e) => e.stopPropagation()}>
             <div className="why-head">
@@ -81,7 +82,8 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
               </div>
             ) : null}
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );

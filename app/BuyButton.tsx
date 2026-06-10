@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 function vnd(n?: number): string {
   return n != null ? n.toLocaleString('vi-VN') + 'đ' : '—';
@@ -62,7 +63,7 @@ export function BuyButton({ domain, price }: { domain: string; price?: number })
   return (
     <>
       <button className="btn primary" onClick={load} style={{ fontSize: 13 }}>🛒 Mua ngay</button>
-      {open ? (
+      {open ? createPortal(
         <div className="why-overlay" onClick={() => setOpen(false)}>
           <div className="why-card" onClick={(e) => e.stopPropagation()}>
             <div className="why-head"><b>🛒 Mua {domain}</b><button className="why-close" onClick={() => setOpen(false)}>✕</button></div>
@@ -103,7 +104,8 @@ export function BuyButton({ domain, price }: { domain: string; price?: number })
 
             <div className="why-foot">Đăng ký qua BKNS · domain vào tài khoản BKNS của chủ site.</div>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
