@@ -54,7 +54,7 @@ function Header() {
   return (
     <div className="head">
       <div>
-        <div className="brand">tênmiềnfree<span className="dot">.vn</span></div>
+        <div className="brand">tênmiền<span className="dot">.free</span></div>
         <div className="sub">Cảnh báo AI + danh sách yêu thích của bạn.</div>
       </div>
       <div className="headcta">

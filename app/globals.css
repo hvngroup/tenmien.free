@@ -230,3 +230,11 @@ button.chip{cursor:pointer}
 .advbody,.search input,.seg,select.sortsel,.tld-dd>summary{border-radius:11px}
 .aif-chip{box-shadow:var(--shadow-card);font-weight:600}
 .ai-trigger{box-shadow:var(--shadow-card)}
+
+/* Mua domain (BKNS) */
+.buy-form{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.buy-form>label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+.buy-form select{background:var(--bg);border:2px solid var(--line);color:var(--text);border-radius:10px;padding:9px 11px;font-size:14px}
+.buy-total{font-size:16px;font-weight:700}
+.buy-confirm{flex-direction:row!important;align-items:flex-start;gap:8px;color:var(--text)!important;font-size:13px;line-height:1.5}
+.buy-confirm input{margin-top:3px}

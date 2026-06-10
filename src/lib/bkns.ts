@@ -49,6 +49,66 @@ export interface BknsLookup {
   registerPrice?: number;
 }
 
+/** Phương thức thanh toán khả dụng của tài khoản BKNS: { id: tên }. */
+export async function bknsPayments(): Promise<Record<string, string>> {
+  const j = await call('/payment');
+  return (j?.payments ?? {}) as Record<string, string>;
+}
+
+const gT = globalThis as unknown as { __bknsTlds?: Record<string, string> };
+/** tld_id cho 1 domain (vd "shop.vn" → id của .vn). Cache danh sách TLD. */
+export async function bknsTldId(domain: string): Promise<string | null> {
+  const suffix = domain.split('.').slice(1).join('.'); // "vn" | "com.vn"
+  if (!gT.__bknsTlds) {
+    const j = await call('/domain/order');
+    const map: Record<string, string> = {};
+    for (const t of j?.tlds ?? []) map[String(t.tld).replace(/^\./, '')] = String(t.id);
+    gT.__bknsTlds = map;
+  }
+  return gT.__bknsTlds[suffix] ?? null;
+}
+
+export interface BknsOrder {
+  ok: boolean;
+  orderNum?: number;
+  invoiceId?: string;
+  total?: string;
+  error?: string;
+}
+
+/**
+ * Đặt đơn ĐĂNG KÝ domain qua BKNS (TRỪ TIỀN tài khoản BKNS của chủ site).
+ * Trả cả body lỗi (BKNS có thể đòi thêm contact/registrant).
+ */
+export async function bknsOrder(p: {
+  name: string;
+  years: string;
+  tldId: string;
+  payMethod: number;
+  registrant?: Record<string, unknown>;
+}): Promise<BknsOrder> {
+  const t = await getToken();
+  const body: Record<string, unknown> = {
+    name: p.name,
+    years: p.years,
+    action: 'register',
+    tld_id: p.tldId,
+    pay_method: p.payMethod,
+  };
+  if (p.registrant) body.registrant = p.registrant;
+  const r = await fetch(`${API}/domain/order`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}) as any);
+  if (!r.ok) {
+    const err = Array.isArray(j?.error) ? j.error.join(', ') : j?.error || j?.message || `bkns order ${r.status}`;
+    return { ok: false, error: String(err) };
+  }
+  return { ok: true, orderNum: j.order_num, invoiceId: j.invoice_id, total: j.total };
+}
+
 /** Kiểm tra còn trống + giá (authoritative, từ registry qua tài khoản BKNS). */
 export async function bknsLookup(domain: string): Promise<BknsLookup> {
   const j = await call('/domain/lookup', {

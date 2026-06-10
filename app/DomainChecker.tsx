@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { WhoisModal } from './WhoisModal';
+import { BuyButton } from './BuyButton';
 
 interface TldResult {
   domain: string;
@@ -15,7 +16,7 @@ function vnd(n?: number): string {
   return n != null ? n.toLocaleString('vi-VN') + 'đ' : '—';
 }
 
-export function DomainChecker({ initial = '' }: { initial?: string }) {
+export function DomainChecker({ initial = '', canBuy = false }: { initial?: string; canBuy?: boolean }) {
   const [input, setInput] = useState(initial);
   const [typedTld, setTypedTld] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
@@ -86,6 +87,7 @@ export function DomainChecker({ initial = '' }: { initial?: string }) {
                     <div className="tc-free">
                       <span className="pill free">● còn trống</span>
                       <span className="tc-price">{vnd(r.price)}/năm{r.premium ? ' · premium' : ''}</span>
+                      {canBuy ? <BuyButton domain={r.domain} price={r.price} /> : null}
                     </div>
                   ) : (
                     <div className="tc-taken">
@@ -98,11 +100,7 @@ export function DomainChecker({ initial = '' }: { initial?: string }) {
             })}
           </div>
           <div className="cr-foot">
-            Nguồn: BKNS (relay VNNIC) · giá đăng ký tham khảo.
-            {/* Đăng ký 1-click qua BKNS /domain/order — defer cho gói Premium. */}
-            <button className="btn" disabled title="Sắp có cho gói Premium" style={{ marginLeft: 10, opacity: 0.7, fontSize: 12, padding: '4px 10px' }}>
-              🔒 Đăng ký nhanh (Premium · sắp có)
-            </button>
+            Nguồn: BKNS (relay VNNIC) · giá đăng ký tham khảo.{canBuy ? ' Bấm "Mua ngay" để đăng ký qua BKNS.' : ''}
           </div>
         </>
       ) : null}

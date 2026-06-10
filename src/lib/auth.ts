@@ -12,6 +12,16 @@ export interface CurrentUser {
  * - Dev (chưa cấu hình Supabase): dùng DEV_USER_ID để test watchlist UI local.
  * Đồng bộ vào public.users (ensureUser) để subscriptions tham chiếu được.
  */
+/** Email được phép MUA domain (trừ tiền tài khoản BKNS chung). Set qua BUY_OWNER_EMAILS. */
+export function isBuyOwner(email?: string | null): boolean {
+  if (!email) return false;
+  const list = (process.env.BUY_OWNER_EMAILS ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(email.toLowerCase());
+}
+
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   // Dev bypass: nếu DEV_USER_ID được set (chỉ ở local), dùng user giả để test —
   // KHÔNG set biến này ở prod (prod dùng Supabase Auth thật).
