@@ -28,6 +28,7 @@ export interface FeedRow {
   ageYears: number;
   freedAt: Date | null;
   score: number;
+  aiBrandability: number | null;
   reasons: { factor: string; points: number; detail?: string }[];
   dnsStatus: string | null;
   dnsCheckedAt: Date | null;
@@ -71,7 +72,8 @@ export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
       ? [desc(domains.freedAt)]
       : f.sort === 'age'
         ? [desc(domains.ageYears), desc(scores.score)]
-        : [desc(scores.score)];
+        // mặc định: rerank bằng AI brandability nếu đã chấm, còn lại theo điểm heuristic
+        : [desc(sql`coalesce(${scores.aiBrandability}, ${scores.score})`), desc(scores.score)];
 
   const rows = await db
     .select({
@@ -82,6 +84,7 @@ export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
       ageYears: domains.ageYears,
       freedAt: domains.freedAt,
       score: scores.score,
+      aiBrandability: scores.aiBrandability,
       reasons: scores.reasons,
       dnsStatus: domains.dnsStatus,
       dnsCheckedAt: domains.dnsCheckedAt,

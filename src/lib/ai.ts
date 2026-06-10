@@ -109,6 +109,52 @@ const ANALYSIS_SYS = `Bạn là chuyên gia định giá tên miền .vn, tư v�
 - worthBuying: true nếu đáng đăng ký để bán lại/đầu tư.
 Ngắn gọn, thẳng thắn, dựa trên thực tế thị trường .vn.`;
 
+// ---------- 3. Brandability hàng loạt (rerank top domain) ----------
+export const BRAND_MODEL = 'claude-haiku-4-5';
+
+const BRAND_BATCH_SCHEMA = {
+  type: 'object',
+  properties: {
+    scores: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { index: { type: 'integer' }, brandability: { type: 'integer' } },
+        required: ['index', 'brandability'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['scores'],
+  additionalProperties: false,
+} as const;
+
+const BRAND_SYS = `Bạn chấm điểm BRANDABILITY (0-100) cho tên miền .vn dưới góc nhìn domainer/đầu tư Việt Nam.
+Cao = ngắn, dễ đọc/gõ/nhớ, có nghĩa rõ (tiếng Việt không dấu hoặc Anh), gợi thương hiệu, hợp ngành có tiền (tài chính, BĐS, TMĐT, game…).
+Thấp = dài lê thê, khó đọc, vô nghĩa, ghép cứng, viết tắt rối.
+Chấm cho TỪNG dòng theo SỐ THỨ TỰ. Đuôi .vn > .com.vn > đuôi lạ cộng nhẹ.`;
+
+/** Chấm brandability 1 lô domain trong 1 call (rẻ/nhanh). Map theo INDEX nên không lệch tên. Trả Map name→điểm. */
+export async function brandabilityBatch(domains: string[]): Promise<Map<string, number>> {
+  if (domains.length === 0) return new Map();
+  const list = domains.map((d, i) => `${i + 1}. ${d}`).join('\n');
+  const msg = await client().messages.create({
+    model: BRAND_MODEL,
+    max_tokens: 2048,
+    system: BRAND_SYS,
+    output_config: { format: { type: 'json_schema', schema: BRAND_BATCH_SCHEMA } },
+    messages: [{ role: 'user', content: `Chấm brandability (0-100) cho từng tên miền, trả về theo index:\n${list}` }],
+  } as Anthropic.MessageCreateParamsNonStreaming);
+  const out = firstJson(msg) as { scores: { index: number; brandability: number }[] };
+  const map = new Map<string, number>();
+  for (const s of out.scores) {
+    const d = domains[s.index - 1];
+    if (!d) continue;
+    map.set(d, Math.max(0, Math.min(100, Math.round(s.brandability))));
+  }
+  return map;
+}
+
 export async function analyzeDomain(domain: string, score?: number): Promise<DomainAnalysis> {
   const ctx = score != null ? ` (điểm heuristic hiện tại: ${score}/100)` : '';
   const msg = await client().messages.create({

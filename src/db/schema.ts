@@ -80,6 +80,8 @@ export const scores = pgTable('scores', {
   reasons: jsonb('reasons').notNull(),
   /** Tên viết tắt / không phát âm được → loại khỏi feed. */
   isAbbr: boolean('is_abbr').notNull().default(false),
+  /** Điểm brandability do AI chấm (0-100), null nếu chưa chấm — dùng rerank top. */
+  aiBrandability: integer('ai_brandability'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -166,7 +166,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
 
       <div className="list">
         {rows.map((r, i) => {
-          const tr = tier(r.score);
+          const shown = r.aiBrandability ?? r.score; // ưu tiên brandability AI nếu đã chấm
+          const tr = tier(shown);
           return (
             <div className="row" key={r.name}>
               <div className="idx">{offset + i + 1}</div>
@@ -180,10 +181,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               <div className="age">{r.ageYears}y</div>
               <div className="score">
                 <div className="num">
-                  <span className={`t-${tr}`}>{r.score}</span>
+                  <span className={`t-${tr}`}>{shown}</span>
+                  {r.aiBrandability != null ? <span className="ai-mark" title="Brandability do AI chấm">✦</span> : null}
                   <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
                 </div>
-                <div className="bar"><i className={`bar-${tr}`} style={{ width: `${r.score}%` }} /></div>
+                <div className="bar"><i className={`bar-${tr}`} style={{ width: `${shown}%` }} /></div>
               </div>
               <div className="act">
                 <CheckButton domain={r.name} cached={r.dnsStatus} />
