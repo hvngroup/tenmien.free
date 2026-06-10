@@ -205,6 +205,37 @@ export const digestSent = pgTable(
   (t) => ({ uniq: uniqueIndex('digest_sent_uniq').on(t.watchlistId, t.domainName) }),
 );
 
+// ───────────────────────── Giveaway (mỗi tuần owner tặng 1 domain) ─────────────────────────
+
+/** 1 đợt giveaway: owner tặng 1 domain, user gửi ý tưởng, cuối tuần owner chọn người thắng. */
+export const giveaways = pgTable('giveaways', {
+  id: serial('id').primaryKey(),
+  domainName: text('domain_name').notNull(),
+  title: text('title'), // tiêu đề tuỳ chọn; null → dùng domain
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull().defaultNow(),
+  endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+  winnerUserId: text('winner_user_id').references(() => users.id, { onDelete: 'set null' }),
+  winnerIdea: text('winner_idea'), // snapshot ý tưởng thắng (giữ kể cả nếu user bị xoá)
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Bài dự thi: 1 user gửi 1 ý tưởng cho 1 giveaway (sửa được tới khi hết hạn). */
+export const giveawayEntries = pgTable(
+  'giveaway_entries',
+  {
+    id: serial('id').primaryKey(),
+    giveawayId: integer('giveaway_id')
+      .notNull()
+      .references(() => giveaways.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    idea: text('idea').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ uniq: uniqueIndex('giveaway_entries_uniq').on(t.giveawayId, t.userId) }),
+);
+
 export const notifyStatus = pgEnum('notify_status', ['pending', 'sent', 'failed']);
 
 /**

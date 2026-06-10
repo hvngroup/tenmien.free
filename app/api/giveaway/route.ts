@@ -1,0 +1,66 @@
+import { NextResponse } from 'next/server';
+import { getCurrentUser, isBuyOwner } from '../../../src/lib/auth';
+import { getActiveGiveaway, createGiveaway, enterGiveaway, pickWinner } from '../../../src/db/giveaway';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+/**
+ * Giveaway API. POST {action}:
+ *  - 'enter'  (user đăng nhập): gửi/sửa ý tưởng cho giveaway đang mở.
+ *  - 'create' (owner): tạo giveaway mới {domainName, endsAt, title?}.
+ *  - 'winner' (owner): chọn người thắng {giveawayId, userId}.
+ */
+export async function POST(req: Request) {
+  const user = await getCurrentUser();
+  let body: Record<string, unknown>;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Yêu cầu không hợp lệ' }, { status: 400 });
+  }
+  const action = String(body.action ?? '');
+
+  // ---- user: gửi ý tưởng ----
+  if (action === 'enter') {
+    if (!user) return NextResponse.json({ error: 'Cần đăng nhập' }, { status: 401 });
+    const idea = String(body.idea ?? '').trim();
+    if (idea.length < 10) return NextResponse.json({ error: 'Ý tưởng quá ngắn (≥10 ký tự)' }, { status: 400 });
+    if (idea.length > 2000) return NextResponse.json({ error: 'Ý tưởng quá dài (≤2000 ký tự)' }, { status: 400 });
+    const active = await getActiveGiveaway();
+    if (!active || active.id !== Number(body.giveawayId)) {
+      return NextResponse.json({ error: 'Giveaway không còn nhận bài' }, { status: 400 });
+    }
+    if (!active.isOpen) return NextResponse.json({ error: 'Đã hết hạn nộp bài tuần này' }, { status: 400 });
+    await enterGiveaway(active.id, user.id, idea);
+    return NextResponse.json({ ok: true });
+  }
+
+  // ---- owner only ----
+  if (!isBuyOwner(user?.email)) return NextResponse.json({ error: 'Không có quyền' }, { status: 403 });
+
+  if (action === 'create') {
+    const domainName = String(body.domainName ?? '').trim().toLowerCase();
+    if (!domainName || !domainName.includes('.')) {
+      return NextResponse.json({ error: 'Domain không hợp lệ' }, { status: 400 });
+    }
+    const endsAt = new Date(String(body.endsAt ?? ''));
+    if (Number.isNaN(endsAt.getTime())) return NextResponse.json({ error: 'Ngày kết thúc không hợp lệ' }, { status: 400 });
+    const title = body.title ? String(body.title).trim() : null;
+    const id = await createGiveaway({ domainName, title, endsAt });
+    return NextResponse.json({ ok: true, id });
+  }
+
+  if (action === 'winner') {
+    const giveawayId = Number(body.giveawayId);
+    const winnerUserId = String(body.userId ?? '');
+    if (!Number.isFinite(giveawayId) || !winnerUserId) {
+      return NextResponse.json({ error: 'Thiếu tham số' }, { status: 400 });
+    }
+    const ok = await pickWinner(giveawayId, winnerUserId);
+    if (!ok) return NextResponse.json({ error: 'User chưa có bài dự thi' }, { status: 400 });
+    return NextResponse.json({ ok: true });
+  }
+
+  return NextResponse.json({ error: 'Action không hợp lệ' }, { status: 400 });
+}
