@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata = {
-  title: 'VNDrop — tên miền .vn vừa giải phóng',
+  title: 'tenmienfree.vn — tên miền .vn vừa giải phóng',
   description:
     'Theo dõi tên miền .vn được giải phóng từ VNNIC, đã chấm điểm và lọc theo đuôi & độ dài.',
 };

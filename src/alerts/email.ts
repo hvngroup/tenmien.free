@@ -7,7 +7,7 @@ function resendKey(): string {
   if (!k) throw new Error('RESEND_API_KEY chưa set');
   return k;
 }
-const FROM = process.env.EMAIL_FROM ?? 'VNDrop <alerts@vndrop.vn>';
+const FROM = process.env.EMAIL_FROM ?? 'tenmienfree.vn <alerts@tenmienfree.vn>';
 
 /** Gửi 1 email qua Resend. Trả về ok. */
 export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
@@ -48,7 +48,7 @@ export async function deliverEmail(): Promise<{ sent: number; failed: number }> 
       `<p><b>${r.domainName}</b> vừa được giải phóng · điểm <b>${r.score}</b></p>` +
       `<p><a href="https://tenmien.vn/dang-ky-ten-mien">Đăng ký tại tenmien.vn →</a></p>`;
     try {
-      const ok = await sendEmail(r.email, `[VNDrop] ${r.domainName} vừa giải phóng`, html);
+      const ok = await sendEmail(r.email, `[tenmienfree.vn] ${r.domainName} vừa giải phóng`, html);
       await db
         .update(notifications)
         .set({ status: ok ? 'sent' : 'failed', sentAt: new Date() })

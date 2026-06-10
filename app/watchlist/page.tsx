@@ -19,7 +19,7 @@ function Header() {
   return (
     <div className="head">
       <div>
-        <div className="brand">VN<span className="dot">Drop</span></div>
+        <div className="brand">tenmienfree<span className="dot">.vn</span></div>
         <div className="sub">Watchlist — nhận alert khi tên miền khớp tiêu chí được giải phóng.</div>
       </div>
       <div className="headcta">

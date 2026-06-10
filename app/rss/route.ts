@@ -30,7 +30,7 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>VNDrop — tên miền .vn vừa giải phóng</title>
+    <title>tenmienfree.vn — tên miền .vn vừa giải phóng</title>
     <link>https://vndrop.vn</link>
     <description>Top tên miền .vn được giải phóng từ VNNIC, đã chấm điểm.</description>
     <lastBuildDate>${now}</lastBuildDate>

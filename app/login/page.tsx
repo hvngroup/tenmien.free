@@ -30,7 +30,7 @@ export default function LoginPage() {
   return (
     <div className="wrap">
       <header className="top">
-        <h1>Đăng nhập VNDrop</h1>
+        <h1>Đăng nhập tenmienfree.vn</h1>
         <p>Nhập email, nhận link đăng nhập (magic link). Không cần mật khẩu.</p>
       </header>
 

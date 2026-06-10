@@ -1,5 +1,5 @@
 /**
- * AI features cho VNDrop (Anthropic SDK). SERVER-ONLY (ANTHROPIC_API_KEY trong env).
+ * AI features cho tenmienfree.vn (Anthropic SDK). SERVER-ONLY (ANTHROPIC_API_KEY trong env).
  *  - parseFilter: NL tiếng Việt → bộ lọc có cấu trúc (Haiku 4.5, rẻ/nhanh).
  *  - analyzeDomain: phân tích 1 domain + chấm brandability (Sonnet 4.6).
  * Structured output qua output_config.format (json_schema) → parse text block.
@@ -42,13 +42,13 @@ const FILTER_SCHEMA = {
     minScore: { type: ['integer', 'null'] },
     minAge: { type: ['integer', 'null'] },
     maxAge: { type: ['integer', 'null'] },
-    sort: { type: ['string', 'null'], enum: ['score', 'age', 'newest', null] },
+    sort: { type: ['string', 'null'] }, // 'score' | 'age' | 'newest' | null — coerce sau
   },
   required: ['tld', 'keywords', 'minLen', 'maxLen', 'minScore', 'minAge', 'maxAge', 'sort'],
   additionalProperties: false,
 } as const;
 
-const FILTER_SYS = `Bạn chuyển mô tả tiếng Việt/Anh của domainer thành bộ lọc tên miền .vn cho VNDrop.
+const FILTER_SYS = `Bạn chuyển mô tả tiếng Việt/Anh của domainer thành bộ lọc tên miền .vn cho tenmienfree.vn.
 
 Quy ước:
 - tld: danh sách đuôi muốn lọc, chọn từ: vn, com.vn, net.vn, org.vn, edu.vn, gov.vn, biz.vn, info.vn, pro.vn, name.vn, id.vn, io.vn, ai.vn, hanoi.vn, danang.vn, cantho.vn. Để [] nếu không nói rõ.
@@ -68,7 +68,10 @@ export async function parseFilter(query: string): Promise<ParsedFilter> {
     output_config: { format: { type: 'json_schema', schema: FILTER_SCHEMA } },
     messages: [{ role: 'user', content: query }],
   } as Anthropic.MessageCreateParamsNonStreaming);
-  return firstJson(msg) as ParsedFilter;
+  const f = firstJson(msg) as ParsedFilter;
+  // coerce sort về tập hợp lệ
+  if (f.sort !== 'age' && f.sort !== 'newest' && f.sort !== 'score') f.sort = null;
+  return f;
 }
 
 // ---------- 2. Phân tích domain + brandability ----------

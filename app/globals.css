@@ -110,8 +110,19 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
   .checker-form{flex-direction:column}
 }
 
-/* Domain checker */
-.checker{max-width:640px}
+/* Domain checker (domainr-style multi-TLD) */
+.checker{max-width:780px}
+.tld-head{color:var(--muted);font-size:13px;margin:16px 0 10px}
+.tld-head b{color:var(--text)}
+.tld-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px}
+.tld-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.tld-card.free{border-color:var(--accent-bd)}
+.tld-card.taken{opacity:.78}
+.tld-card.exact{box-shadow:0 0 0 2px var(--accent-bd)}
+.tc-name{font-size:15px;font-weight:700}
+.tc-free,.tc-taken{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tc-price{color:var(--accent);font-size:13px}
+@media(max-width:680px){.tld-grid{grid-template-columns:1fr}}
 .checker-form{display:flex;gap:8px}
 .checker-form input{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:11px 14px;font-size:15px}
 .checker-err{color:var(--red);font-size:13px;margin-top:10px}

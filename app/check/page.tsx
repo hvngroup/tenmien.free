@@ -1,6 +1,6 @@
 import { DomainChecker } from '../DomainChecker';
 
-export const metadata = { title: 'Kiểm tra tên miền .vn — VNDrop' };
+export const metadata = { title: 'Kiểm tra tên miền .vn — tenmienfree.vn' };
 
 type SP = Record<string, string | string[] | undefined>;
 
@@ -11,7 +11,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
     <div className="wrap">
       <div className="head">
         <div>
-          <div className="brand">VN<span className="dot">Drop</span></div>
+          <div className="brand">tenmienfree<span className="dot">.vn</span></div>
           <div className="sub">Kiểm tra tên miền .vn đã được đăng ký chưa.</div>
         </div>
         <div className="headcta">

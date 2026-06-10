@@ -24,7 +24,7 @@ export default async function WatchlistDetail({ params }: { params: Promise<{ id
   if (!user) {
     return (
       <div className="wrap">
-        <div className="head"><div><div className="brand">VN<span className="dot">Drop</span></div></div></div>
+        <div className="head"><div><div className="brand">tenmienfree<span className="dot">.vn</span></div></div></div>
         <p className="muted">Cần <Link href="/login">đăng nhập</Link>.</p>
       </div>
     );
@@ -33,7 +33,7 @@ export default async function WatchlistDetail({ params }: { params: Promise<{ id
   if (!sub) {
     return (
       <div className="wrap">
-        <div className="head"><div><div className="brand">VN<span className="dot">Drop</span></div></div><div className="headcta"><a className="btn" href="/watchlist">← Watchlist</a></div></div>
+        <div className="head"><div><div className="brand">tenmienfree<span className="dot">.vn</span></div></div><div className="headcta"><a className="btn" href="/watchlist">← Watchlist</a></div></div>
         <h1 style={{ fontSize: 20 }}>Không tìm thấy</h1>
         <p className="muted">Watchlist này không tồn tại hoặc không thuộc về bạn.</p>
       </div>
@@ -51,7 +51,7 @@ export default async function WatchlistDetail({ params }: { params: Promise<{ id
     <div className="wrap">
       <div className="head">
         <div>
-          <div className="brand">VN<span className="dot">Drop</span></div>
+          <div className="brand">tenmienfree<span className="dot">.vn</span></div>
           <div className="sub">Sửa watchlist · xem trước tên miền sẽ được alert.</div>
         </div>
         <div className="headcta"><a className="btn" href="/watchlist">← Watchlist</a></div>
