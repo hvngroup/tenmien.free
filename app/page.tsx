@@ -1,9 +1,12 @@
 import { listDomains, countDomains, tldFacets, type FeedFilter } from '../src/db/queries';
+import { getCurrentUser } from '../src/lib/auth';
+import { listFavoriteNames } from '../src/db/favorites';
 import { CheckButton } from './CheckButton';
 import { WhyButton } from './WhyButton';
 import { FeedToolbar } from './FeedToolbar';
 import { AiFilter } from './AiFilter';
 import { AnalyzeButton } from './AnalyzeButton';
+import { FavButton } from './FavButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,6 +71,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     tldFacets(),
     countDomains({ since: 'today' }),
   ]);
+  const user = await getCurrentUser();
+  const favSet = user ? await listFavoriteNames(user.id) : new Set<string>();
   const active = new Set(f.tld ?? []);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const from = total === 0 ? 0 : offset + 1;
@@ -93,8 +98,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
         </div>
         <div className="headcta">
           <a className="btn" href="/check">⌕ Kiểm tra tên miền</a>
-          <a className="btn" href="/watchlist">★ Watchlist</a>
-          <a className="btn primary" href="/login">Đăng nhập</a>
+          <a className="btn" href="/watchlist">🔔 Cảnh báo &amp; ★ Yêu thích</a>
+          {user ? (
+            <span className="btn" title={user.email}>👤 {user.email.split('@')[0]}</span>
+          ) : (
+            <a className="btn primary" href="/login">Đăng nhập</a>
+          )}
         </div>
       </div>
 
@@ -189,7 +198,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               </div>
               <div className="act">
                 <CheckButton domain={r.name} cached={r.dnsStatus} />
-                <a className="iconbtn" href="/watchlist" title="Thêm vào watchlist">★</a>
+                <FavButton domain={r.name} initial={favSet.has(r.name)} loggedIn={!!user} />
               </div>
             </div>
           );

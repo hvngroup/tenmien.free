@@ -99,6 +99,31 @@ export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
   return rows as FeedRow[];
 }
 
+/** Lấy các domain theo danh sách tên (cho list Yêu thích). Giữ thứ tự `names`. */
+export async function listByNames(names: string[]): Promise<FeedRow[]> {
+  if (!names.length) return [];
+  const db = getDb();
+  const rows = await db
+    .select({
+      name: domains.name,
+      label: domains.label,
+      tldType: domains.tldType,
+      length: domains.length,
+      ageYears: domains.ageYears,
+      freedAt: domains.freedAt,
+      score: scores.score,
+      aiBrandability: scores.aiBrandability,
+      reasons: scores.reasons,
+      dnsStatus: domains.dnsStatus,
+      dnsCheckedAt: domains.dnsCheckedAt,
+    })
+    .from(domains)
+    .innerJoin(scores, eq(scores.name, domains.name))
+    .where(inArray(domains.name, names));
+  const order = new Map(names.map((n, i) => [n, i]));
+  return (rows as FeedRow[]).sort((a, b) => (order.get(a.name) ?? 0) - (order.get(b.name) ?? 0));
+}
+
 /** Tổng số domain khớp filter (cho số đếm + phân trang). */
 export async function countDomains(f: FeedFilter): Promise<number> {
   const db = getDb();

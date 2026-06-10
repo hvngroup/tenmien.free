@@ -1,18 +1,53 @@
 import Link from 'next/link';
 import { getCurrentUser } from '../../src/lib/auth';
-import { listSubscriptions } from '../../src/db/watchlist';
-import type { DomainFilter } from '../../src/core/filter';
-import { createWatchlistAction, deleteWatchlistAction, toggleWatchlistAction } from './actions';
+import { listDomains, listByNames, type FeedRow } from '../../src/db/queries';
+import { getAlert } from '../../src/db/alerts';
+import { listFavorites } from '../../src/db/favorites';
+import { AlertForm, DeleteAlertButton } from '../AlertForm';
+import { FavButton } from '../FavButton';
+import { CheckButton } from '../CheckButton';
+import { WhyButton } from '../WhyButton';
+import { AnalyzeButton } from '../AnalyzeButton';
 
 export const dynamic = 'force-dynamic';
 
-function filterSummary(f: DomainFilter): string {
-  const parts: string[] = [];
-  if (f.tld?.length) parts.push(`đuôi ${f.tld.join(', ')}`);
-  if (f.minLen != null || f.maxLen != null) parts.push(`độ dài ${f.minLen ?? ''}–${f.maxLen ?? ''}`);
-  if (f.minScore != null) parts.push(`điểm ≥ ${f.minScore}`);
-  if (f.keywords?.length) parts.push(`từ khóa "${f.keywords.join(', ')}"`);
-  return parts.length ? parts.join(' · ') : 'tất cả tên miền';
+function fmtDate(d: Date | null): string {
+  if (!d) return '';
+  const x = new Date(d);
+  return `${String(x.getDate()).padStart(2, '0')}/${String(x.getMonth() + 1).padStart(2, '0')}`;
+}
+function tier(s: number): 'hi' | 'mid' | 'lo' {
+  return s >= 70 ? 'hi' : s >= 40 ? 'mid' : 'lo';
+}
+
+function Row({ r, i }: { r: FeedRow; i: number }) {
+  const shown = r.aiBrandability ?? r.score;
+  const tr = tier(shown);
+  return (
+    <div className="row">
+      <div className="idx">{i + 1}</div>
+      <div className="dom">
+        <div className="name">
+          {r.label}<span className="tld">.{r.tldType}</span>
+          <AnalyzeButton domain={r.name} score={r.score} />
+        </div>
+        <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>
+      </div>
+      <div className="age">{r.ageYears}y</div>
+      <div className="score">
+        <div className="num">
+          <span className={`t-${tr}`}>{shown}</span>
+          {r.aiBrandability != null ? <span className="ai-mark">✦</span> : null}
+          <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
+        </div>
+        <div className="bar"><i className={`bar-${tr}`} style={{ width: `${shown}%` }} /></div>
+      </div>
+      <div className="act">
+        <FavButton domain={r.name} initial loggedIn />
+        <CheckButton domain={r.name} cached={r.dnsStatus} />
+      </div>
+    </div>
+  );
 }
 
 function Header() {
@@ -20,7 +55,7 @@ function Header() {
     <div className="head">
       <div>
         <div className="brand">tênmiềnfree<span className="dot">.vn</span></div>
-        <div className="sub">Watchlist — nhận alert khi tên miền khớp tiêu chí được giải phóng.</div>
+        <div className="sub">Cảnh báo AI + danh sách yêu thích của bạn.</div>
       </div>
       <div className="headcta">
         <a className="btn" href="/">← Feed</a>
@@ -36,64 +71,53 @@ export default async function WatchlistPage() {
     return (
       <div className="wrap">
         <Header />
-        <h1 style={{ fontSize: 22 }}>Watchlist</h1>
-        <p className="muted">Bạn cần <Link href="/login">đăng nhập</Link> để tạo watchlist nhận alert riêng.</p>
+        <h1 style={{ fontSize: 22 }}>Cần đăng nhập</h1>
+        <p className="muted">
+          Cảnh báo AI và danh sách yêu thích chỉ dùng được sau khi <Link href="/login">đăng nhập qua email</Link>.
+        </p>
       </div>
     );
   }
-  const subs = await listSubscriptions(user.id);
+
+  const [alert, favNames] = await Promise.all([getAlert(user.id), listFavorites(user.id)]);
+  const [alertTop, favRows] = await Promise.all([
+    alert ? listDomains({ ...alert.filter, limit: 10 }) : Promise.resolve([] as FeedRow[]),
+    listByNames(favNames),
+  ]);
 
   return (
     <div className="wrap">
       <Header />
-      <div className="hero">
-        <div className="big">{subs.length} <small>watchlist</small></div>
-      </div>
-      <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>{user.email}</p>
+      <p className="muted" style={{ marginTop: -6, marginBottom: 18 }}>{user.email}</p>
 
-      <details className="adv" open={subs.length === 0}>
-        <summary>+ Tạo watchlist mới</summary>
-        <form className="wl-form" action={createWatchlistAction}>
-          <input name="label" placeholder="Tên watchlist (vd: Bank .vn ngắn)" className="wl-label" />
-          <div className="wl-grid">
-            <label>đuôi<input name="tld" placeholder="vn, com.vn" /></label>
-            <label>từ khóa<input name="keywords" placeholder="bank, pay" /></label>
-            <label>độ dài min<input name="minLen" type="number" min={1} /></label>
-            <label>độ dài max<input name="maxLen" type="number" min={1} /></label>
-            <label>điểm ≥<input name="minScore" type="number" min={0} max={100} /></label>
+      {/* ── Cảnh báo AI (1/user) ── */}
+      <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>🔔 Cảnh báo AI</h2>
+      {alert ? (
+        <>
+          <div className="ai-applied" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <span>Đang theo dõi: <b>{alert.description}</b> · gửi top 10 qua email mỗi ngày.</span>
+            <DeleteAlertButton />
           </div>
-          <div className="wl-channels">
-            <label><input type="checkbox" name="channels" value="email" defaultChecked /> email</label>
-            <label><input type="checkbox" name="channels" value="telegram" /> telegram</label>
-            <button className="btn primary" type="submit">+ Tạo watchlist</button>
+          <div className="metarow"><div>Xem trước top 10 sẽ gửi:</div></div>
+          <div className="list">
+            {alertTop.map((r, i) => <Row key={r.name} r={r} i={i} />)}
+            {alertTop.length === 0 ? <div className="muted" style={{ padding: 20, textAlign: 'center' }}>Chưa có domain nào khớp.</div> : null}
           </div>
-        </form>
-      </details>
+        </>
+      ) : (
+        <>
+          <p className="muted" style={{ marginTop: 0 }}>Mô tả tự nhiên loại domain muốn nhận — AI tự lọc, gửi top 10 mỗi ngày qua email. (Mỗi tài khoản 1 cảnh báo.)</p>
+          <AlertForm />
+        </>
+      )}
 
-      <div className="list" style={{ marginTop: 8 }}>
-        {subs.map((s) => (
-          <div className="wl-card" key={s.id}>
-            <div className="wl-main">
-              <Link href={`/watchlist/${s.id}`} className="wl-name">{s.label}</Link>
-              <div className="muted wl-crit">{filterSummary(s.filter as DomainFilter)}</div>
-            </div>
-            <div className="wl-actions">
-              <span className="muted wl-ch">{(s.channels as string[]).join(' · ')}</span>
-              <form action={toggleWatchlistAction}>
-                <input type="hidden" name="id" value={s.id} />
-                <input type="hidden" name="active" value={s.active ? '0' : '1'} />
-                <button className={`pill ${s.active ? 'free' : 'unknown'}`} type="submit">{s.active ? '● đang bật' : '○ tắt'}</button>
-              </form>
-              <Link className="iconbtn" href={`/watchlist/${s.id}`} title="Sửa / xem khớp">✎</Link>
-              <form action={deleteWatchlistAction}>
-                <input type="hidden" name="id" value={s.id} />
-                <button className="iconbtn" type="submit" title="Xóa">🗑</button>
-              </form>
-            </div>
-          </div>
-        ))}
-        {subs.length === 0 ? <div className="muted" style={{ padding: 24, textAlign: 'center' }}>Chưa có watchlist nào. Tạo một cái ở trên ☝</div> : null}
-      </div>
+      {/* ── Yêu thích ── */}
+      <h2 style={{ fontSize: 18, margin: '26px 0 8px' }}>★ Yêu thích ({favNames.length})</h2>
+      {favRows.length ? (
+        <div className="list">{favRows.map((r, i) => <Row key={r.name} r={r} i={i} />)}</div>
+      ) : (
+        <p className="muted">Chưa có domain yêu thích. Bấm ☆ trên <Link href="/">feed</Link> để thêm.</p>
+      )}
     </div>
   );
 }

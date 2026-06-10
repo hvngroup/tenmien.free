@@ -139,6 +139,34 @@ export const subscriptions = pgTable(
   (t) => ({ userIdx: index('subscriptions_user_idx').on(t.userId) }),
 );
 
+/** Danh sách "Yêu thích" của user — bấm ★ trên feed thêm domain vào đây. */
+export const favorites = pgTable(
+  'favorites',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    domainName: text('domain_name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    uniq: uniqueIndex('favorites_uniq').on(t.userId, t.domainName),
+    userIdx: index('favorites_user_idx').on(t.userId),
+  }),
+);
+
+/** Cảnh báo AI: MỖI user 1 cái (PK = userId). NL mô tả → filter; gửi top 10 mỗi ngày qua email. */
+export const aiAlerts = pgTable('ai_alerts', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  description: text('description').notNull(), // câu mô tả NL gốc
+  filter: jsonb('filter').notNull(), // DomainFilter suy ra từ AI
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
+});
+
 export const notifyStatus = pgEnum('notify_status', ['pending', 'sent', 'failed']);
 
 /**

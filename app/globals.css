@@ -89,6 +89,7 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 .pill.unknown{background:var(--panel);border-color:var(--line);color:var(--muted)}
 .iconbtn{border:1px solid var(--line);background:none;color:var(--muted);border-radius:7px;min-width:30px;height:30px;padding:0 7px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .iconbtn:hover{color:var(--accent);border-color:var(--accent-bd)}
+.iconbtn.on{color:var(--amber);border-color:var(--amber);background:#fff7e0}
 
 /* why trigger (ⓘ only) */
 .why-trigger{background:none;border:none;color:var(--muted2);font:inherit;cursor:pointer;padding:0}
