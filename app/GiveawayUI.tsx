@@ -48,6 +48,7 @@ export function EntryForm({
 
   return (
     <form className="gv-form" onSubmit={submit}>
+      {initialIdea ? <div className="gv-hint">✓ Bạn đã dự thi — sửa lại bên dưới rồi bấm cập nhật bất cứ lúc nào tới hết hạn.</div> : null}
       <textarea
         className="gv-idea"
         value={idea}
@@ -119,6 +120,85 @@ export function OwnerCreate() {
         <input className="gv-in" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} required />
       </label>
       <button className="btn primary" type="submit" disabled={busy || !domain.trim()}>{busy ? 'Đang tạo…' : '+ Mở giveaway'}</button>
+      {msg ? <span className="gv-err">{msg}</span> : null}
+    </form>
+  );
+}
+
+function isoToLocal(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Owner: sửa / huỷ giveaway đang chạy. */
+export function OwnerEdit({
+  id,
+  domainName,
+  title,
+  endsAtISO,
+}: {
+  id: number;
+  domainName: string;
+  title: string | null;
+  endsAtISO: string;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [domain, setDomain] = useState(domainName);
+  const [ttl, setTtl] = useState(title ?? '');
+  const [endsAt, setEndsAt] = useState(() => isoToLocal(endsAtISO));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    try {
+      const r = await fetch('/api/giveaway', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update', giveawayId: id, domainName: domain.trim(), title: ttl.trim(), endsAt: new Date(endsAt).toISOString() }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'Lỗi lưu');
+      setOpen(false);
+      router.refresh();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Lỗi');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove() {
+    if (busy || !confirm('Huỷ giveaway này? Tất cả bài dự thi sẽ bị xoá.')) return;
+    setBusy(true);
+    await fetch('/api/giveaway', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', giveawayId: id }),
+    });
+    router.refresh();
+    setBusy(false);
+  }
+
+  if (!open) {
+    return <button className="gv-editlink" onClick={() => setOpen(true)}>⚙ Owner — sửa giveaway</button>;
+  }
+  return (
+    <form className="gv-owner" onSubmit={save}>
+      <div className="gv-owner-h">⚙ Sửa giveaway tuần này</div>
+      <input className="gv-in" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="Tên miền" required />
+      <input className="gv-in" value={ttl} onChange={(e) => setTtl(e.target.value)} placeholder="Tiêu đề (tuỳ chọn)" />
+      <label className="gv-lbl">Hết hạn nộp bài
+        <input className="gv-in" type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} required />
+      </label>
+      <div className="gv-foot">
+        <button className="btn primary" type="submit" disabled={busy || !domain.trim()}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
+        <button type="button" className="gv-editlink" onClick={() => setOpen(false)}>Đóng</button>
+        <button type="button" className="pill taken" onClick={remove} disabled={busy}>🗑 Huỷ giveaway</button>
+      </div>
       {msg ? <span className="gv-err">{msg}</span> : null}
     </form>
   );

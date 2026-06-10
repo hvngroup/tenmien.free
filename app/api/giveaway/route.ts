@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser, isBuyOwner } from '../../../src/lib/auth';
-import { getActiveGiveaway, createGiveaway, enterGiveaway, pickWinner } from '../../../src/db/giveaway';
+import { getActiveGiveaway, createGiveaway, updateGiveaway, deleteGiveaway, enterGiveaway, pickWinner } from '../../../src/db/giveaway';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,6 +49,31 @@ export async function POST(req: Request) {
     const title = body.title ? String(body.title).trim() : null;
     const id = await createGiveaway({ domainName, title, endsAt });
     return NextResponse.json({ ok: true, id });
+  }
+
+  if (action === 'update') {
+    const id = Number(body.giveawayId);
+    if (!Number.isFinite(id)) return NextResponse.json({ error: 'Thiếu giveaway' }, { status: 400 });
+    let domainName: string | undefined;
+    if (body.domainName != null) {
+      domainName = String(body.domainName).trim().toLowerCase();
+      if (!domainName || !domainName.includes('.')) return NextResponse.json({ error: 'Domain không hợp lệ' }, { status: 400 });
+    }
+    const title = body.title !== undefined ? (String(body.title).trim() || null) : undefined;
+    let endsAt: Date | undefined;
+    if (body.endsAt != null) {
+      endsAt = new Date(String(body.endsAt));
+      if (Number.isNaN(endsAt.getTime())) return NextResponse.json({ error: 'Ngày kết thúc không hợp lệ' }, { status: 400 });
+    }
+    await updateGiveaway(id, { domainName, title, endsAt });
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === 'delete') {
+    const id = Number(body.giveawayId);
+    if (!Number.isFinite(id)) return NextResponse.json({ error: 'Thiếu giveaway' }, { status: 400 });
+    await deleteGiveaway(id);
+    return NextResponse.json({ ok: true });
   }
 
   if (action === 'winner') {

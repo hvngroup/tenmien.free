@@ -122,6 +122,26 @@ export async function createGiveaway(p: {
   return rows[0]!.id;
 }
 
+/** Owner sửa giveaway (domain / tiêu đề / hạn). */
+export async function updateGiveaway(
+  id: number,
+  p: { domainName?: string; title?: string | null; endsAt?: Date },
+): Promise<void> {
+  const db = getDb();
+  const set: Record<string, unknown> = {};
+  if (p.domainName !== undefined) set.domainName = p.domainName;
+  if (p.title !== undefined) set.title = p.title;
+  if (p.endsAt !== undefined) set.endsAt = p.endsAt;
+  if (Object.keys(set).length === 0) return;
+  await db.update(giveaways).set(set).where(eq(giveaways.id, id));
+}
+
+/** Owner huỷ giveaway (cascade xoá bài dự thi). */
+export async function deleteGiveaway(id: number): Promise<void> {
+  const db = getDb();
+  await db.delete(giveaways).where(eq(giveaways.id, id));
+}
+
 /** User gửi/sửa ý tưởng (1 bài / user / giveaway). */
 export async function enterGiveaway(giveawayId: number, userId: string, idea: string): Promise<void> {
   const db = getDb();

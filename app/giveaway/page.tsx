@@ -1,7 +1,7 @@
 import { getCurrentUser, isBuyOwner } from '../../src/lib/auth';
 import { getActiveGiveaway, getEntries, getUserEntry, getPastGiveaways } from '../../src/db/giveaway';
 import { TopNav } from '../TopNav';
-import { EntryForm, OwnerCreate, PickWinnerButton } from '../GiveawayUI';
+import { EntryForm, OwnerCreate, OwnerEdit, PickWinnerButton } from '../GiveawayUI';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Giveaway tên miền hằng tuần — tênmiền.free' };
@@ -37,11 +37,11 @@ export default async function GiveawayPage() {
         <TopNav user={user} active="giveaway" />
       </div>
 
-      <h1 style={{ fontSize: 24, margin: '8px 0 4px' }}>🎁 Giveaway tên miền hằng tuần</h1>
-      <p className="muted" style={{ marginTop: 0, marginBottom: 18 }}>
+      <h1 style={{ fontSize: 24, margin: '8px 0 4px', textAlign: 'center' }}>🎁 Giveaway tên miền hằng tuần</h1>
+      <p className="muted" style={{ marginTop: 0, marginBottom: 18, textAlign: 'center', maxWidth: 600, marginLeft: 'auto', marginRight: 'auto' }}>
         🎉 Mỗi tuần tụi mình tặng <b>FREE</b> 1 tên miền .vn xịn! Chơi cực dễ: đăng nhập rồi kể tụi mình nghe
         bạn sẽ xây website gì với tên miền tuần này. Ý tưởng nào &ldquo;chất&rdquo; nhất là rinh domain về liền 🏆
-        Chạy 8 tuần, biết đâu chủ nhân tiếp theo lại là bạn 😉
+        Biết đâu chủ nhân tiếp theo lại là bạn 😉
       </p>
 
       {active ? (
@@ -65,6 +65,9 @@ export default async function GiveawayPage() {
       )}
 
       {owner && !active ? <OwnerCreate /> : null}
+      {owner && active ? (
+        <OwnerEdit id={active.id} domainName={active.domainName} title={active.title} endsAtISO={active.endsAt.toISOString()} />
+      ) : null}
 
       {active && entries.length ? (
         <div className="gv-entries">
