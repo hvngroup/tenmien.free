@@ -48,9 +48,12 @@ function buildConds(f: FeedFilter) {
   if (f.maxAge != null) conds.push(lte(domains.ageYears, f.maxAge));
   if (f.q) conds.push(ilike(domains.name, `%${f.q}%`));
   if (f.keywords?.length) {
-    const ors = f.keywords.map((k) => ilike(domains.name, `%${k}%`));
-    const cond = or(...ors);
-    if (cond) conds.push(cond);
+    // bỏ keyword quá ngắn (<3) — substring 1-2 ký tự (vd "y") khớp tràn lan, vô nghĩa
+    const ks = f.keywords.map((k) => k.trim()).filter((k) => k.length >= 3);
+    if (ks.length) {
+      const cond = or(...ks.map((k) => ilike(domains.name, `%${k}%`)));
+      if (cond) conds.push(cond);
+    }
   }
   if (f.dnsStatus) conds.push(eq(domains.dnsStatus, f.dnsStatus));
   // Khoảng thời gian free theo GIỜ VIỆT NAM (Asia/Ho_Chi_Minh).

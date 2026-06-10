@@ -52,7 +52,12 @@ const FILTER_SYS = `Bạn chuyển mô tả tiếng Việt/Anh của domainer th
 
 Quy ước:
 - tld: danh sách đuôi muốn lọc, chọn từ: vn, com.vn, net.vn, org.vn, edu.vn, gov.vn, biz.vn, info.vn, pro.vn, name.vn, id.vn, io.vn, ai.vn. KHÔNG dùng đuôi theo tỉnh/thành (hanoi.vn, danang.vn…). Để [] nếu không nói rõ.
-- keywords: các CHUỖI CON xuất hiện trong TÊN miền. Dịch chủ đề thành nhiều từ khoá tiếng Anh/Việt không dấu. Ví dụ "tài chính/ngân hàng" → ["bank","pay","tien","vay","fin","money","credit","loan"]; "bất động sản" → ["land","nha","dat","home","real","bds"]; "giáo dục" → ["edu","hoc","school","study"]. Để [] nếu không nói chủ đề.
+- keywords: các CHUỖI CON (mỗi từ ≥3 KÝ TỰ — TUYỆT ĐỐI không dùng 1-2 ký tự như "y","vn","ai") thường có trong TÊN miền của chủ đề. Ưu tiên từ tiếng Việt KHÔNG DẤU + tiếng Anh phổ biến. Ví dụ:
+  "tài chính/ngân hàng" → ["bank","pay","tien","vay","fin","money","credit","loan"];
+  "bất động sản" → ["land","nha","dat","home","real","bds"];
+  "y dược/sức khỏe" → ["duoc","thuoc","yte","yduoc","health","medical","pharma","clinic","benhvien","nhathuoc","care","med"];
+  "giáo dục" → ["edu","hoc","school","study"].
+  Để [] nếu không nói chủ đề.
 - minLen/maxLen: độ dài tên (không tính đuôi). "ngắn" thường maxLen 5-6. null nếu không nói.
 - minScore: điểm chất lượng 0-100. "điểm cao/giá trị" → 70. "khá" → 50. null nếu không nói.
 - minAge/maxAge: tuổi đời (năm). "tuổi cao/lâu năm" → minAge 8. null nếu không nói.
