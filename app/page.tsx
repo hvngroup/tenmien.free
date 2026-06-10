@@ -88,7 +88,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
       <div className="head">
         <div>
           <h1 className="brand">tênmiền<span className="dot">.free</span></h1>
-          <div className="sub">Tên miền .vn được giải phóng (free) từ VNNIC.</div>
+          <div className="sub">Tên miền .vn vừa được giải phóng (free) từ VNNIC.</div>
           <div className="headstat">
             <b>{total.toLocaleString('vi-VN')}</b> tên miền
             {todayCount > 0 ? <> · <span className="today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</span></> : null}

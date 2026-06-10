@@ -24,7 +24,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
       </div>
       <h1 style={{ fontSize: 22, margin: '8px 0 4px' }}>Kiểm tra tên miền</h1>
       <p className="muted" style={{ marginTop: 0, marginBottom: 16 }}>
-        Nhập bất kỳ tên miền .vn để xem còn trống hay đã đăng ký, kèm whois đầy đủ.
+        Nhập tên hoặc cụm từ tiếng Việt — xem mọi đuôi .vn còn trống hay đã đăng ký, kèm whois + gợi ý tên brandable bằng AI.
       </p>
       <DomainChecker initial={d} canBuy={canBuy} />
     </div>

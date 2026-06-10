@@ -7,9 +7,9 @@ const configured =
   !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 /**
- * Đăng nhập bằng MÃ OTP 6 số. Mã sinh server-side (admin.generateLink) + gửi qua Resend của
- * mình (noreply@tenmien.free) — KHÔNG phụ thuộc SMTP/email-template Supabase. Mã 6 số không có
- * link nên không bị Gmail prefetch đốt token. Verify bằng verifyOtp(type:'email').
+ * Đăng nhập bằng MÃ OTP. Mã sinh server-side (admin.generateLink) + gửi qua Resend của mình
+ * (noreply@tenmien.free) — KHÔNG phụ thuộc SMTP/email-template Supabase. Mã không có link nên
+ * không bị Gmail prefetch đốt token. Project này phát mã 8 số. Verify bằng verifyOtp(type:'email').
  */
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -51,8 +51,7 @@ export default function LoginPage() {
         type: 'email',
       });
       if (error) throw error;
-      // reload đầy đủ để server component đọc được cookie session vừa set
-      window.location.assign('/watchlist');
+      window.location.assign('/watchlist'); // reload đầy đủ để server đọc cookie session
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Mã không đúng hoặc đã hết hạn');
       setBusy(false);
@@ -64,68 +63,68 @@ export default function LoginPage() {
       <div className="head">
         <div>
           <div className="brand">tênmiền<span className="dot">.free</span></div>
-          <div className="sub">Đăng nhập bằng email — nhận mã 6 số, không cần mật khẩu.</div>
+          <div className="sub">Đăng nhập bằng email — nhận mã 8 số, không cần mật khẩu.</div>
         </div>
         <TopNav user={null} />
       </div>
-      <h1 style={{ fontSize: 22, margin: '8px 0 14px' }}>Đăng nhập</h1>
 
-      {!configured ? (
-        <p className="muted">
-          Supabase Auth chưa cấu hình (thiếu NEXT_PUBLIC_SUPABASE_URL / ANON_KEY). Ở dev,
-          watchlist dùng user giả qua DEV_USER_ID — vào thẳng <a href="/watchlist">/watchlist</a>.
-        </p>
-      ) : step === 'email' ? (
-        <form className="filters" onSubmit={sendCode}>
-          <div className="grp">
-            <input
-              className="q"
-              style={{ width: 220 }}
-              type="email"
-              required
-              placeholder="email của bạn"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <button className="go" type="submit" disabled={busy}>
-            {busy ? 'Đang gửi…' : 'Gửi mã đăng nhập'}
-          </button>
-          {msg ? <span className="muted" style={{ color: 'var(--red)' }}>{msg}</span> : null}
-        </form>
-      ) : (
-        <form className="filters" onSubmit={verify}>
-          <p className="muted" style={{ width: '100%', margin: '0 0 6px' }}>
-            Đã gửi mã tới <b>{email}</b>. Nhập mã trong email để đăng nhập.
-          </p>
-          <div className="grp">
-            <input
-              className="q"
-              style={{ width: 190, letterSpacing: 6, fontSize: 18, textAlign: 'center' }}
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={8}
-              required
-              placeholder="mã 6–8 số"
-              value={code}
-              autoFocus
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-            />
-          </div>
-          <button className="go" type="submit" disabled={busy || code.length < 6}>
-            {busy ? 'Đang kiểm tra…' : 'Đăng nhập'}
-          </button>
-          <button
-            type="button"
-            className="pill unknown"
-            onClick={() => { setStep('email'); setCode(''); setMsg(''); }}
-          >
-            ← đổi email
-          </button>
-          {msg ? <span className="muted" style={{ color: 'var(--red)', width: '100%' }}>{msg}</span> : null}
-        </form>
-      )}
+      <div className="authwrap">
+        <div className="auth-card">
+          <div className="auth-brand">tênmiền<span className="dot">.free</span></div>
+
+          {!configured ? (
+            <p className="muted" style={{ textAlign: 'center' }}>
+              Supabase Auth chưa cấu hình. Ở dev vào thẳng <a href="/watchlist">/watchlist</a>.
+            </p>
+          ) : step === 'email' ? (
+            <form className="auth-form" onSubmit={sendCode}>
+              <h1 className="auth-h">Đăng nhập</h1>
+              <p className="auth-sub">Nhập email, mình gửi <b>mã 8 số</b>. Không cần mật khẩu.</p>
+              <input
+                className="auth-input"
+                type="email"
+                required
+                autoFocus
+                placeholder="email@cua-ban.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <button className="auth-btn" type="submit" disabled={busy}>
+                {busy ? 'Đang gửi…' : 'Gửi mã đăng nhập'}
+              </button>
+              {msg ? <div className="auth-err">{msg}</div> : null}
+            </form>
+          ) : (
+            <form className="auth-form" onSubmit={verify}>
+              <h1 className="auth-h">Nhập mã 8 số</h1>
+              <p className="auth-sub">Đã gửi tới <b>{email}</b>. Kiểm tra hộp thư (cả mục spam).</p>
+              <input
+                className="auth-input auth-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={8}
+                required
+                autoFocus
+                placeholder="••••••••"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+              />
+              <button className="auth-btn" type="submit" disabled={busy || code.length < 6}>
+                {busy ? 'Đang kiểm tra…' : 'Đăng nhập'}
+              </button>
+              <button
+                type="button"
+                className="auth-link"
+                onClick={() => { setStep('email'); setCode(''); setMsg(''); }}
+              >
+                ← Đổi email
+              </button>
+              {msg ? <div className="auth-err">{msg}</div> : null}
+            </form>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

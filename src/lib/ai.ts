@@ -198,6 +198,57 @@ export async function analyzeBatch(domains: string[]): Promise<Map<string, Domai
   return map;
 }
 
+// ---------- 4. Gợi ý tên miền từ từ khoá ----------
+export interface DomainIdea {
+  sld: string;
+  why: string;
+}
+
+const SUGGEST_SCHEMA = {
+  type: 'object',
+  properties: {
+    ideas: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { sld: { type: 'string' }, why: { type: 'string' } },
+        required: ['sld', 'why'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['ideas'],
+  additionalProperties: false,
+} as const;
+
+const SUGGEST_SYS = `Bạn gợi ý TÊN miền .vn cho doanh nghiệp/dự án Việt dựa trên từ khoá hoặc ý tưởng người dùng nhập (có thể có dấu, nhiều từ).
+
+Trả 8 ý tưởng TÊN (sld, KHÔNG có đuôi), mỗi tên:
+- chỉ gồm a-z và 0-9 (KHÔNG dấu, KHÔNG khoảng trắng, hạn chế gạch ngang), dài 4-18 ký tự.
+- ngắn, dễ đọc/gõ/nhớ, gợi thương hiệu, liên quan tới từ khoá. Dùng tiếng Việt KHÔNG DẤU và/hoặc tiếng Anh phổ biến.
+- ĐA DẠNG: 1-2 cái sát nghĩa (ghép thẳng từ khoá), còn lại sáng tạo — rút gọn, ghép từ, thêm tiền/hậu tố ngành (vd express, ship, viet, pro, hub, 24h, plus), hoán vị.
+- KHÔNG trả lại y hệt nguyên cụm từ khoá cho mọi ý.
+why: 1 câu RẤT ngắn (tiếng Việt) vì sao tên này hay.
+
+Ví dụ "vận chuyển đà nẵng" → vanchuyendn, shipdanang, dnexpress, giaohangdn, vanchuyen247, dnship, tocdodanang, hangveidn.`;
+
+/** Gợi ý 8 tên miền .vn brandable từ 1 từ khoá/ý tưởng (Haiku, rẻ/nhanh). */
+export async function suggestDomains(keyword: string): Promise<DomainIdea[]> {
+  const msg = await client().messages.create({
+    model: 'claude-haiku-4-5',
+    max_tokens: 900,
+    system: SUGGEST_SYS,
+    output_config: { format: { type: 'json_schema', schema: SUGGEST_SCHEMA } },
+    messages: [{ role: 'user', content: `Từ khoá/ý tưởng: ${keyword}` }],
+  } as Anthropic.MessageCreateParamsNonStreaming);
+  const out = firstJson(msg) as { ideas: DomainIdea[] };
+  const seen = new Set<string>();
+  return out.ideas
+    .map((i) => ({ sld: (i.sld || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30), why: i.why }))
+    .filter((i) => i.sld.length >= 3 && !seen.has(i.sld) && seen.add(i.sld))
+    .slice(0, 8);
+}
+
 export async function analyzeDomain(domain: string, score?: number): Promise<DomainAnalysis> {
   const ctx = score != null ? ` (điểm heuristic hiện tại: ${score}/100)` : '';
   const msg = await client().messages.create({

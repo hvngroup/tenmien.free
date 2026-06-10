@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getCurrentUser } from '../../src/lib/auth';
 import { type FeedRow } from '../../src/db/queries';
 import { listWatchlists, watchlistTop, type Watchlist } from '../../src/db/lists';
@@ -60,17 +61,7 @@ function Header({ user }: { user?: { email: string } | null }) {
 
 export default async function WatchlistPage() {
   const user = await getCurrentUser();
-  if (!user) {
-    return (
-      <div className="wrap">
-        <Header user={null} />
-        <h1 style={{ fontSize: 22 }}>Cần đăng nhập</h1>
-        <p className="muted">
-          Watchlist chỉ dùng được sau khi <Link href="/login">đăng nhập qua email</Link>.
-        </p>
-      </div>
-    );
-  }
+  if (!user) redirect('/login');
 
   const lists = await listWatchlists(user.id);
   const tops = await Promise.all(lists.map((wl) => watchlistTop(user.id, wl, 10)));
