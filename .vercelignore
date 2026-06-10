@@ -1,0 +1,5 @@
+# KHÔNG upload env files — Vercel inject env qua project settings.
+# Tránh .env (có DEV_USER_ID) lọt vào prod → bypass auth.
+.env
+.env.*
+.git
