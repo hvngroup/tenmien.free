@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '../../../src/lib/auth';
 import { parseFilter, type ParsedFilter } from '../../../src/lib/ai';
-import { upsertAlert, deleteAlert } from '../../../src/db/alerts';
+import { createAiWatchlist, deleteWatchlist, setAlertWatchlist } from '../../../src/db/lists';
 import type { FeedFilter } from '../../../src/db/queries';
 
 export const runtime = 'nodejs';
@@ -20,7 +20,7 @@ function toFeedFilter(p: ParsedFilter): FeedFilter {
   };
 }
 
-/** Tạo/ghi đè cảnh báo AI (1/user) từ mô tả NL. Cần đăng nhập. POST { description }. */
+/** Tạo watchlist bằng AI từ mô tả NL. POST { description }. */
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'cần đăng nhập', login: true }, { status: 401 });
@@ -34,19 +34,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'mô tả trống hoặc quá dài' }, { status: 400 });
   }
   try {
-    const parsed = await parseFilter(description);
-    const filter = toFeedFilter(parsed);
-    await upsertAlert(user.id, description, filter);
-    return NextResponse.json({ ok: true, filter });
+    const filter = toFeedFilter(await parseFilter(description));
+    const label = description.length > 48 ? description.slice(0, 48) + '…' : description;
+    const id = await createAiWatchlist(user.id, label, filter);
+    return NextResponse.json({ ok: true, id, filter });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'lỗi AI' }, { status: 502 });
   }
 }
 
-/** Xóa cảnh báo AI. */
-export async function DELETE() {
+/** Chọn watchlist nhận email alert. PATCH { id }. */
+export async function PATCH(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'cần đăng nhập' }, { status: 401 });
-  await deleteAlert(user.id);
+  const id = Number((await req.json().catch(() => ({})))?.id);
+  if (!Number.isFinite(id)) return NextResponse.json({ error: 'id không hợp lệ' }, { status: 400 });
+  await setAlertWatchlist(user.id, id);
+  return NextResponse.json({ ok: true });
+}
+
+/** Xóa watchlist (AI). DELETE { id }. */
+export async function DELETE(req: Request) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: 'cần đăng nhập' }, { status: 401 });
+  const id = Number((await req.json().catch(() => ({})))?.id);
+  if (!Number.isFinite(id)) return NextResponse.json({ error: 'id không hợp lệ' }, { status: 400 });
+  await deleteWatchlist(user.id, id);
   return NextResponse.json({ ok: true });
 }

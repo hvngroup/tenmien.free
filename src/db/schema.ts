@@ -156,16 +156,39 @@ export const favorites = pgTable(
   }),
 );
 
-/** Cảnh báo AI: MỖI user 1 cái (PK = userId). NL mô tả → filter; gửi top 10 mỗi ngày qua email. */
+/** Cảnh báo AI (CŨ — thay bằng watchlists; giữ định nghĩa để khỏi vỡ migrate). */
 export const aiAlerts = pgTable('ai_alerts', {
   userId: text('user_id')
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
-  description: text('description').notNull(), // câu mô tả NL gốc
-  filter: jsonb('filter').notNull(), // DomainFilter suy ra từ AI
+  description: text('description').notNull(),
+  filter: jsonb('filter').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
 });
+
+export const watchlistType = pgEnum('watchlist_type', ['favorite', 'ai']);
+
+/**
+ * Watchlist của user. Mỗi user có 1 cái type='favorite' (mặc định, domain ★ vào `favorites`)
+ * + nhiều cái type='ai' (tạo bằng NL → filter). Chỉ 1 cái alert_enabled=1 → nhận email top 10/ngày.
+ */
+export const watchlists = pgTable(
+  'watchlists',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    type: watchlistType('type').notNull(),
+    filter: jsonb('filter'), // null cho favorite; DomainFilter cho ai
+    alertEnabled: integer('alert_enabled').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSentAt: timestamp('last_sent_at', { withTimezone: true }),
+  },
+  (t) => ({ userIdx: index('watchlists_user_idx').on(t.userId) }),
+);
 
 export const notifyStatus = pgEnum('notify_status', ['pending', 'sent', 'failed']);
 

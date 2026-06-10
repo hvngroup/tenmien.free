@@ -231,6 +231,16 @@ button.chip{cursor:pointer}
 .aif-chip{box-shadow:var(--shadow-card);font-weight:600}
 .ai-trigger{box-shadow:var(--shadow-card)}
 
+/* Watchlist blocks (nhiều list) */
+.wl-block{margin-top:18px;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px 14px;box-shadow:var(--shadow-card)}
+.wl-blockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px;flex-wrap:wrap}
+.wl-bname{font-size:16px;font-weight:800;color:var(--text)}
+.wl-ctrl{display:flex;gap:8px;align-items:center}
+.wl-ctrl .pill{cursor:pointer}
+.wl-ctrl .pill.free{box-shadow:var(--shadow-card)}
+.wl-summary{list-style:none;cursor:pointer;color:var(--muted);font-size:12px;padding:6px 2px}
+.wl-summary::-webkit-details-marker{display:none}
+
 /* Mua domain (BKNS) */
 .buy-form{display:flex;flex-direction:column;gap:12px;margin-top:4px}
 .buy-form>label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}

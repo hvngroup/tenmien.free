@@ -1,9 +1,8 @@
 import Link from 'next/link';
 import { getCurrentUser } from '../../src/lib/auth';
-import { listDomains, listByNames, type FeedRow } from '../../src/db/queries';
-import { getAlert } from '../../src/db/alerts';
-import { listFavorites } from '../../src/db/favorites';
-import { AlertForm, DeleteAlertButton } from '../AlertForm';
+import { type FeedRow } from '../../src/db/queries';
+import { listWatchlists, watchlistTop, type Watchlist } from '../../src/db/lists';
+import { WatchlistCreate, WatchlistControls } from '../WatchlistUI';
 import { FavButton } from '../FavButton';
 import { CheckButton } from '../CheckButton';
 import { WhyButton } from '../WhyButton';
@@ -55,7 +54,7 @@ function Header() {
     <div className="head">
       <div>
         <div className="brand">tênmiền<span className="dot">.free</span></div>
-        <div className="sub">Cảnh báo AI + danh sách yêu thích của bạn.</div>
+        <div className="sub">Watchlist của bạn — chọn 1 cái nhận email top 10 mỗi ngày.</div>
       </div>
       <div className="headcta">
         <a className="btn" href="/">← Feed</a>
@@ -73,51 +72,47 @@ export default async function WatchlistPage() {
         <Header />
         <h1 style={{ fontSize: 22 }}>Cần đăng nhập</h1>
         <p className="muted">
-          Cảnh báo AI và danh sách yêu thích chỉ dùng được sau khi <Link href="/login">đăng nhập qua email</Link>.
+          Watchlist chỉ dùng được sau khi <Link href="/login">đăng nhập qua email</Link>.
         </p>
       </div>
     );
   }
 
-  const [alert, favNames] = await Promise.all([getAlert(user.id), listFavorites(user.id)]);
-  const [alertTop, favRows] = await Promise.all([
-    alert ? listDomains({ ...alert.filter, limit: 10 }) : Promise.resolve([] as FeedRow[]),
-    listByNames(favNames),
-  ]);
+  const lists = await listWatchlists(user.id);
+  const tops = await Promise.all(lists.map((wl) => watchlistTop(user.id, wl, 10)));
+  const cards = lists.map((wl, idx): { wl: Watchlist; top: FeedRow[] } => ({ wl, top: tops[idx]! }));
 
   return (
     <div className="wrap">
       <Header />
-      <p className="muted" style={{ marginTop: -6, marginBottom: 18 }}>{user.email}</p>
+      <p className="muted" style={{ marginTop: -6, marginBottom: 16 }}>{user.email}</p>
 
-      {/* ── Cảnh báo AI (1/user) ── */}
-      <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>🔔 Cảnh báo AI</h2>
-      {alert ? (
-        <>
-          <div className="ai-applied" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <span>Đang theo dõi: <b>{alert.description}</b> · gửi top 10 qua email mỗi ngày.</span>
-            <DeleteAlertButton />
-          </div>
-          <div className="metarow"><div>Xem trước top 10 sẽ gửi:</div></div>
-          <div className="list">
-            {alertTop.map((r, i) => <Row key={r.name} r={r} i={i} />)}
-            {alertTop.length === 0 ? <div className="muted" style={{ padding: 20, textAlign: 'center' }}>Chưa có domain nào khớp.</div> : null}
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="muted" style={{ marginTop: 0 }}>Mô tả tự nhiên loại domain muốn nhận — AI tự lọc, gửi top 10 mỗi ngày qua email. (Mỗi tài khoản 1 cảnh báo.)</p>
-          <AlertForm />
-        </>
-      )}
+      <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>✦ Tạo watchlist bằng AI</h2>
+      <p className="muted" style={{ marginTop: 0 }}>Mô tả loại domain — AI tự lọc. Watchlist được chọn 📧 sẽ gửi top 10 qua email mỗi ngày.</p>
+      <WatchlistCreate />
 
-      {/* ── Yêu thích ── */}
-      <h2 style={{ fontSize: 18, margin: '26px 0 8px' }}>★ Yêu thích ({favNames.length})</h2>
-      {favRows.length ? (
-        <div className="list">{favRows.map((r, i) => <Row key={r.name} r={r} i={i} />)}</div>
-      ) : (
-        <p className="muted">Chưa có domain yêu thích. Bấm ☆ trên <Link href="/">feed</Link> để thêm.</p>
-      )}
+      {cards.map(({ wl, top }) => (
+        <div key={wl.id} className="wl-block">
+          <div className="wl-blockhead">
+            <div className="wl-bname">
+              {wl.type === 'favorite' ? '★' : '✦'} {wl.label}
+              <span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>({wl.type === 'favorite' ? 'yêu thích' : 'AI'})</span>
+            </div>
+            <WatchlistControls id={wl.id} type={wl.type} alertEnabled={wl.alertEnabled} />
+          </div>
+          <details open={wl.alertEnabled || cards.length <= 2}>
+            <summary className="wl-summary">Xem top {Math.min(10, top.length)} ({top.length})</summary>
+            <div className="list">
+              {top.map((r, i) => <Row key={r.name} r={r} i={i} />)}
+              {top.length === 0 ? (
+                <div className="muted" style={{ padding: 18, textAlign: 'center' }}>
+                  {wl.type === 'favorite' ? <>Chưa có domain ★. Bấm ☆ trên <Link href="/">feed</Link>.</> : 'Chưa có domain khớp.'}
+                </div>
+              ) : null}
+            </div>
+          </details>
+        </div>
+      ))}
     </div>
   );
 }
