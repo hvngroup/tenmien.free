@@ -72,8 +72,8 @@ export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
       ? [desc(domains.freedAt)]
       : f.sort === 'age'
         ? [desc(domains.ageYears), desc(scores.score)]
-        // mặc định: rerank bằng AI brandability nếu đã chấm, còn lại theo điểm heuristic
-        : [desc(sql`coalesce(${scores.aiBrandability}, ${scores.score})`), desc(scores.score)];
+        // mặc định: ưu tiên domain ĐÃ chấm AI brandability (xếp theo điểm AI), rồi tới heuristic
+        : [sql`(${scores.aiBrandability} is not null) desc`, desc(scores.aiBrandability), desc(scores.score)];
 
   const rows = await db
     .select({

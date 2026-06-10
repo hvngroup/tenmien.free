@@ -1,7 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from './client';
-import { domainAnalysis } from './schema';
+import { domainAnalysis, scores } from './schema';
 import type { DomainAnalysis } from '../lib/ai';
+
+/** Đẩy brandability AS-IS vào scores.ai_brandability để feed rerank (no-op nếu domain không có trong feed). */
+export async function syncBrandability(name: string, brandability: number): Promise<void> {
+  const db = getDb();
+  await db.update(scores).set({ aiBrandability: brandability }).where(eq(scores.name, name));
+}
 
 export interface CachedAnalysis extends DomainAnalysis {
   model: string;

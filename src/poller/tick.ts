@@ -1,21 +1,26 @@
 import { pollOnce } from './poll';
 import { deliverTelegram } from '../alerts/telegram';
 import { deliverEmail } from '../alerts/email';
+import { rerankTop } from '../ai/rerank';
 import { closeDb } from '../db/client';
 
 /**
  * Một "tick" chạy bởi launchd theo lịch (xem scripts/com.vndrop.poller.plist):
- *   poll today → match watchlist → queue → gửi Telegram pending.
- *   bun run src/poller/tick.ts
+ *   poll today → match watchlist → queue → gửi alert → AI rerank top 200 của poll.
+ *   bun run src/poller/tick.ts   (cần ANTHROPIC_API_KEY trong env để rerank)
  */
 async function main() {
   const ts = new Date().toISOString();
   const r = await pollOnce('today');
   const tg = process.env.TELEGRAM_BOT_TOKEN ? await deliverTelegram() : { sent: 0, failed: 0 };
   const em = process.env.RESEND_API_KEY ? await deliverEmail() : { sent: 0, failed: 0 };
+  // chấm brandability cho top 200 domain MỚI của poll này
+  const reranked = r.newDomains.length
+    ? await rerankTop(200, r.newDomains.map((d) => d.domainName)).catch(() => 0)
+    : 0;
   console.log(
     `[tick ${ts}] fetched=${r.fetched} new=${r.newDomains.length} queued=${r.queued} ` +
-      `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed}`,
+      `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed} reranked=${reranked}`,
   );
 }
 
