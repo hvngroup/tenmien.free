@@ -20,16 +20,43 @@ function toFeedFilter(p: ParsedFilter): FeedFilter {
   };
 }
 
-/** Tạo watchlist bằng AI từ mô tả NL. POST { description }. */
+/** Chỉ giữ các khoá FeedFilter hợp lệ từ input ngoài. */
+function sanitizeFilter(raw: any): FeedFilter {
+  const f: FeedFilter = {};
+  if (Array.isArray(raw?.tld)) f.tld = raw.tld.filter((x: unknown) => typeof x === 'string').slice(0, 20);
+  if (Array.isArray(raw?.keywords)) f.keywords = raw.keywords.filter((x: unknown) => typeof x === 'string').slice(0, 30);
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  f.minLen = num(raw?.minLen); f.maxLen = num(raw?.maxLen);
+  f.minScore = num(raw?.minScore); f.maxScore = num(raw?.maxScore);
+  f.minAge = num(raw?.minAge); f.maxAge = num(raw?.maxAge);
+  if (raw?.sort === 'age' || raw?.sort === 'newest' || raw?.sort === 'score') f.sort = raw.sort;
+  if (raw?.dnsStatus === 'taken' || raw?.dnsStatus === 'available') f.dnsStatus = raw.dnsStatus;
+  return f;
+}
+
+/**
+ * Tạo watchlist. POST { filter, label } (từ kết quả lọc) HOẶC { description } (NL → AI).
+ */
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: 'cần đăng nhập', login: true }, { status: 401 });
-  let description = '';
+  let body: any = {};
   try {
-    description = (await req.json())?.description?.toString().trim() ?? '';
+    body = await req.json();
   } catch {
     /* noop */
   }
+
+  // (a) tạo từ filter có sẵn (nút "Theo dõi kết quả lọc")
+  if (body?.filter && typeof body.filter === 'object') {
+    const filter = sanitizeFilter(body.filter);
+    const label = String(body.label || 'Lọc tuỳ chỉnh').slice(0, 80);
+    const id = await createAiWatchlist(user.id, label, filter);
+    return NextResponse.json({ ok: true, id });
+  }
+
+  // (b) tạo từ mô tả NL
+  const description = String(body?.description ?? '').trim();
   if (!description || description.length > 300) {
     return NextResponse.json({ error: 'mô tả trống hoặc quá dài' }, { status: 400 });
   }

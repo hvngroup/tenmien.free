@@ -55,6 +55,19 @@ export async function listWatchlists(userId: string): Promise<Watchlist[]> {
   }));
 }
 
+/** 1 watchlist của user theo id (null nếu không phải của user). */
+export async function getWatchlist(userId: string, id: number): Promise<Watchlist | null> {
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(watchlists)
+    .where(and(eq(watchlists.userId, userId), eq(watchlists.id, id)))
+    .limit(1);
+  const r = rows[0];
+  if (!r) return null;
+  return { id: r.id, label: r.label, type: r.type, filter: (r.filter as FeedFilter) ?? null, alertEnabled: r.alertEnabled === 1 };
+}
+
 export async function createAiWatchlist(userId: string, label: string, filter: FeedFilter): Promise<number> {
   const db = getDb();
   const rows = await db

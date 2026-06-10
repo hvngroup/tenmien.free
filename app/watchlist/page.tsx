@@ -95,7 +95,7 @@ export default async function WatchlistPage() {
         <div key={wl.id} className="wl-block">
           <div className="wl-blockhead">
             <div className="wl-bname">
-              {wl.type === 'favorite' ? '★' : '✦'} {wl.label}
+              <Link href={`/watchlist/${wl.id}`}>{wl.type === 'favorite' ? '★' : '✦'} {wl.label}</Link>
               <span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>({wl.type === 'favorite' ? 'yêu thích' : 'AI'})</span>
             </div>
             <WatchlistControls id={wl.id} type={wl.type} alertEnabled={wl.alertEnabled} />

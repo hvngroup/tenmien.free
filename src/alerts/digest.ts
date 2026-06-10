@@ -1,15 +1,20 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import { watchlists, users, digestSent } from '../db/schema';
 import { watchlistTop, type Watchlist } from '../db/lists';
+import { getAnalysis } from '../db/analysis';
 import { sendEmail } from './email';
-import { digestEmailHtml } from './template';
+import { digestEmailHtml, type DigestItem } from './template';
 import type { FeedFilter } from '../db/queries';
 
+const DIGEST_COUNT = 3;
+const MIN_AI = 60; // không gửi domain điểm AI dưới 60
+const DEDUP_DAYS = 30; // không gửi trùng trong 30 ngày
+
 /**
- * Digest hằng ngày (chạy trong tick sau batch AI). Với watchlist được chọn nhận email:
- * lấy top, LỌC BỎ domain đã gửi (bảng digest_sent) → chỉ gửi domain MỚI. Không có
- * domain mới → KHÔNG gửi (tránh gửi list y hệt mỗi ngày). Cần RESEND_API_KEY.
+ * Digest hằng ngày (tick sau batch AI). Cho watchlist được chọn nhận email:
+ * lấy domain xếp hạng có điểm AI ≥60, BỎ domain đã gửi trong 30 ngày, gửi 3 cái tiếp theo
+ * (kèm phân tích AI). Hết domain mới → không gửi.
  */
 export async function runDigest(): Promise<{ sent: number; failed: number; skipped: number }> {
   if (!process.env.RESEND_API_KEY) return { sent: 0, failed: 0, skipped: 0 };
@@ -30,30 +35,41 @@ export async function runDigest(): Promise<{ sent: number; failed: number; skipp
   let sent = 0;
   let failed = 0;
   let skipped = 0;
+  const cutoff = new Date(Date.now() - DEDUP_DAYS * 86_400_000);
+
   for (const r of rows) {
     const wl: Watchlist = { id: r.id, label: r.label, type: r.type, filter: (r.filter as FeedFilter) ?? null, alertEnabled: true };
-    const top = await watchlistTop(r.userId, wl, 10);
-    if (!top.length) {
+    // pool xếp hạng, lọc điểm AI ≥ 60
+    const pool = (await watchlistTop(r.userId, wl, 60)).filter((d) => (d.aiBrandability ?? 0) >= MIN_AI);
+    if (!pool.length) {
       skipped += 1;
       continue;
     }
-    const sentRows = await db.select({ name: digestSent.domainName }).from(digestSent).where(eq(digestSent.watchlistId, r.id));
-    const sentSet = new Set(sentRows.map((x) => x.name));
-    const fresh = top.filter((d) => !sentSet.has(d.name));
+    // domain đã gửi trong 30 ngày
+    const sentRows = await db
+      .select({ name: digestSent.domainName })
+      .from(digestSent)
+      .where(and(eq(digestSent.watchlistId, r.id), gt(digestSent.sentAt, cutoff)));
+    const recent = new Set(sentRows.map((x) => x.name));
+    const fresh = pool.filter((d) => !recent.has(d.name)).slice(0, DIGEST_COUNT);
     if (!fresh.length) {
-      skipped += 1; // không có domain mới → bỏ qua
+      skipped += 1; // hết domain chưa gửi → không gửi
       continue;
     }
-    const html = digestEmailHtml(wl.label, fresh);
+
+    const analyses = await Promise.all(fresh.map((d) => getAnalysis(d.name).catch(() => null)));
+    const items: DigestItem[] = fresh.map((row, i) => ({ row, analysis: analyses[i] ?? null }));
+    const html = digestEmailHtml(wl.label, items);
     try {
-      const ok = await sendEmail(r.email, `[tênmiền.free] ${fresh.length} tên miền mới · ${wl.label}`, html);
+      const ok = await sendEmail(r.email, `[tênmiền.free] ${fresh.length} tên miền · ${wl.label}`, html);
       ok ? (sent += 1) : (failed += 1);
       if (ok) {
+        const now = new Date();
         await db
           .insert(digestSent)
-          .values(fresh.map((d) => ({ watchlistId: r.id, domainName: d.name })))
-          .onConflictDoNothing();
-        await db.update(watchlists).set({ lastSentAt: new Date() }).where(eq(watchlists.id, r.id));
+          .values(fresh.map((d) => ({ watchlistId: r.id, domainName: d.name, sentAt: now })))
+          .onConflictDoUpdate({ target: [digestSent.watchlistId, digestSent.domainName], set: { sentAt: now } });
+        await db.update(watchlists).set({ lastSentAt: now }).where(eq(watchlists.id, r.id));
       }
     } catch {
       failed += 1;

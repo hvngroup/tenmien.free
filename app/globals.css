@@ -231,7 +231,11 @@ button.chip{cursor:pointer}
 .aif-chip{box-shadow:var(--shadow-card);font-weight:600}
 .ai-trigger{box-shadow:var(--shadow-card)}
 
+.followbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel2);border:1px dashed var(--accent-bd);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13px}
+
 /* Watchlist blocks (nhiều list) */
+.wl-bname a{color:var(--text)}
+.wl-bname a:hover{color:var(--accent);text-decoration:underline}
 .wl-block{margin-top:18px;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:8px 14px;box-shadow:var(--shadow-card)}
 .wl-blockhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px;flex-wrap:wrap}
 .wl-bname{font-size:16px;font-weight:800;color:var(--text)}

@@ -1,14 +1,21 @@
 import Link from 'next/link';
 import { getCurrentUser } from '../../../src/lib/auth';
-import { getSubscription } from '../../../src/db/watchlist';
-import { listDomains } from '../../../src/db/queries';
-import type { DomainFilter } from '../../../src/core/filter';
-import { updateWatchlistAction } from '../actions';
+import { listDomains, countDomains, listByNames, type FeedRow, type FeedFilter } from '../../../src/db/queries';
+import { getWatchlist } from '../../../src/db/lists';
+import { listFavoriteNames } from '../../../src/db/favorites';
+import { WatchlistControls } from '../../WatchlistUI';
+import { FavButton } from '../../FavButton';
 import { CheckButton } from '../../CheckButton';
 import { WhyButton } from '../../WhyButton';
+import { AnalyzeButton } from '../../AnalyzeButton';
 
 export const dynamic = 'force-dynamic';
+const PAGE_SIZE = 50;
+type SP = Record<string, string | string[] | undefined>;
 
+function str(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
 function fmtDate(d: Date | null): string {
   if (!d) return '';
   const x = new Date(d);
@@ -17,9 +24,49 @@ function fmtDate(d: Date | null): string {
 function tier(s: number): 'hi' | 'mid' | 'lo' {
   return s >= 70 ? 'hi' : s >= 40 ? 'mid' : 'lo';
 }
+function rank(r: FeedRow): number {
+  return r.aiBrandability ?? r.score;
+}
 
-export default async function WatchlistDetail({ params }: { params: Promise<{ id: string }> }) {
+function Row({ r, i }: { r: FeedRow; i: number }) {
+  const shown = rank(r);
+  const tr = tier(shown);
+  return (
+    <div className="row">
+      <div className="idx">{i + 1}</div>
+      <div className="dom">
+        <div className="name">
+          {r.label}<span className="tld">.{r.tldType}</span>
+          <AnalyzeButton domain={r.name} score={r.score} />
+        </div>
+        <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>
+      </div>
+      <div className="age">{r.ageYears}y</div>
+      <div className="score">
+        <div className="num">
+          <span className={`t-${tr}`}>{shown}</span>
+          {r.aiBrandability != null ? <span className="ai-mark">✦</span> : null}
+          <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
+        </div>
+        <div className="bar"><i className={`bar-${tr}`} style={{ width: `${shown}%` }} /></div>
+      </div>
+      <div className="act">
+        <FavButton domain={r.name} initial loggedIn />
+        <CheckButton domain={r.name} cached={r.dnsStatus} />
+      </div>
+    </div>
+  );
+}
+
+export default async function WatchlistDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SP>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
   const user = await getCurrentUser();
   if (!user) {
     return (
@@ -29,78 +76,94 @@ export default async function WatchlistDetail({ params }: { params: Promise<{ id
       </div>
     );
   }
-  const sub = await getSubscription(user.id, Number(id));
-  if (!sub) {
+  const wl = await getWatchlist(user.id, Number(id));
+  if (!wl) {
     return (
       <div className="wrap">
-        <div className="head"><div><div className="brand">tênmiền<span className="dot">.free</span></div></div><div className="headcta"><a className="btn" href="/watchlist">← Watchlist</a></div></div>
-        <h1 style={{ fontSize: 20 }}>Không tìm thấy</h1>
-        <p className="muted">Watchlist này không tồn tại hoặc không thuộc về bạn.</p>
+        <div className="head"><div><div className="brand">tênmiền<span className="dot">.free</span></div></div><div className="headcta"><a className="btn" href="/watchlist">← Theo dõi</a></div></div>
+        <h1 style={{ fontSize: 20 }}>Không tìm thấy watchlist</h1>
       </div>
     );
   }
 
-  const f = sub.filter as DomainFilter;
-  const ch = sub.channels as string[];
-  const matching = await listDomains({
-    tld: f.tld, minLen: f.minLen, maxLen: f.maxLen, minScore: f.minScore, keywords: f.keywords,
-    sort: 'score', limit: 100,
-  });
+  const sortRaw = str(sp.sort);
+  const sort: 'score' | 'age' | 'newest' = sortRaw === 'age' || sortRaw === 'newest' ? sortRaw : 'score';
+  const page = Math.max(1, Number(str(sp.page) ?? 1) || 1);
+  const offset = (page - 1) * PAGE_SIZE;
+
+  let rows: FeedRow[];
+  let total: number;
+  if (wl.type === 'ai') {
+    const f: FeedFilter = { ...(wl.filter ?? {}), sort, limit: PAGE_SIZE, offset };
+    [rows, total] = await Promise.all([listDomains(f), countDomains(wl.filter ?? {})]);
+  } else {
+    const names = [...(await listFavoriteNames(user.id))];
+    const all = await listByNames(names);
+    const sorted = all.sort((a, b) =>
+      sort === 'age'
+        ? b.ageYears - a.ageYears
+        : sort === 'newest'
+          ? (b.freedAt?.getTime() ?? 0) - (a.freedAt?.getTime() ?? 0)
+          : rank(b) - rank(a),
+    );
+    total = sorted.length;
+    rows = sorted.slice(offset, offset + PAGE_SIZE);
+  }
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const href = (o: { sort?: string; page?: string }) => {
+    const p = new URLSearchParams();
+    const s = o.sort ?? sort;
+    if (s !== 'score') p.set('sort', s);
+    const pg = o.page ?? String(page);
+    if (pg !== '1') p.set('page', pg);
+    const qs = p.toString();
+    return `/watchlist/${id}${qs ? `?${qs}` : ''}`;
+  };
+  const sorts = [{ k: 'score', l: 'Điểm AI' }, { k: 'age', l: 'Tuổi' }, { k: 'newest', l: 'Mới' }] as const;
 
   return (
     <div className="wrap">
       <div className="head">
         <div>
           <div className="brand">tênmiền<span className="dot">.free</span></div>
-          <div className="sub">Sửa watchlist · xem trước tên miền sẽ được alert.</div>
+          <div className="sub">Watchlist · danh sách như feed.</div>
         </div>
-        <div className="headcta"><a className="btn" href="/watchlist">← Watchlist</a></div>
+        <div className="headcta">
+          <a className="btn" href="/watchlist">← Theo dõi</a>
+          <a className="btn" href="/">Feed</a>
+        </div>
       </div>
 
-      <h1 style={{ fontSize: 22, margin: '8px 0 14px' }}>{sub.label}</h1>
+      <div className="wl-blockhead" style={{ marginTop: 4 }}>
+        <h1 style={{ fontSize: 22, margin: 0 }}>{wl.type === 'favorite' ? '★' : '✦'} {wl.label}</h1>
+        <WatchlistControls id={wl.id} type={wl.type} alertEnabled={wl.alertEnabled} />
+      </div>
 
-      <form className="wl-form" action={updateWatchlistAction}>
-        <input type="hidden" name="id" value={sub.id} />
-        <input name="label" defaultValue={sub.label} placeholder="Tên watchlist" className="wl-label" />
-        <div className="wl-grid">
-          <label>đuôi<input name="tld" defaultValue={f.tld?.join(', ') ?? ''} placeholder="vn, com.vn" /></label>
-          <label>từ khóa<input name="keywords" defaultValue={f.keywords?.join(', ') ?? ''} placeholder="bank, pay" /></label>
-          <label>độ dài min<input name="minLen" type="number" min={1} defaultValue={f.minLen ?? ''} /></label>
-          <label>độ dài max<input name="maxLen" type="number" min={1} defaultValue={f.maxLen ?? ''} /></label>
-          <label>điểm ≥<input name="minScore" type="number" min={0} max={100} defaultValue={f.minScore ?? ''} /></label>
+      <div className="metarow">
+        <div><b>{total.toLocaleString('vi-VN')}</b> tên miền · trang {page}/{totalPages}</div>
+        <div className="statustabs">
+          {sorts.map((s) => (
+            <a key={s.k} className={sort === s.k ? 'on' : ''} href={href({ sort: s.k, page: '1' })}>{s.l}</a>
+          ))}
         </div>
-        <div className="wl-channels">
-          <label><input type="checkbox" name="channels" value="email" defaultChecked={ch.includes('email')} /> email</label>
-          <label><input type="checkbox" name="channels" value="telegram" defaultChecked={ch.includes('telegram')} /> telegram</label>
-          <button className="btn primary" type="submit">Lưu</button>
-        </div>
-      </form>
-
-      <div className="metarow" style={{ marginTop: 18 }}>
-        <div>Đang khớp <b>{matching.length}</b> tên miền · xem trước domain sẽ được alert</div>
       </div>
 
       <div className="list">
-        {matching.map((r, i) => {
-          const tr = tier(r.score);
-          return (
-            <div className="row" key={r.name}>
-              <div className="idx">{i + 1}</div>
-              <div className="dom">
-                <div className="name">{r.label}<span className="tld">.{r.tldType}</span></div>
-                <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>
-              </div>
-              <div className="age">{r.ageYears}y</div>
-              <div className="score">
-                <div className="num"><span className={`t-${tr}`}>{r.score}</span><WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact /></div>
-                <div className="bar"><i className={`bar-${tr}`} style={{ width: `${r.score}%` }} /></div>
-              </div>
-              <div className="act"><CheckButton domain={r.name} cached={r.dnsStatus} /></div>
-            </div>
-          );
-        })}
-        {matching.length === 0 ? <div className="muted" style={{ padding: 24, textAlign: 'center' }}>Chưa có tên miền nào khớp tiêu chí này.</div> : null}
+        {rows.map((r, i) => <Row key={r.name} r={r} i={offset + i} />)}
+        {rows.length === 0 ? (
+          <div className="muted" style={{ padding: 28, textAlign: 'center' }}>
+            {wl.type === 'favorite' ? <>Chưa có domain ★. Bấm ☆ trên <Link href="/">feed</Link>.</> : 'Chưa có domain khớp.'}
+          </div>
+        ) : null}
       </div>
+
+      {totalPages > 1 ? (
+        <div className="pager">
+          {page > 1 ? <a className="btn" href={href({ page: String(page - 1) })}>← trước</a> : <span className="btn off">← trước</span>}
+          <span>trang {page} / {totalPages}</span>
+          {page < totalPages ? <a className="btn" href={href({ page: String(page + 1) })}>sau →</a> : <span className="btn off">sau →</span>}
+        </div>
+      ) : null}
     </div>
   );
 }

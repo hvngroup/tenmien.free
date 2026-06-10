@@ -7,6 +7,7 @@ import { FeedToolbar } from './FeedToolbar';
 import { AiFilter } from './AiFilter';
 import { AnalyzeButton } from './AnalyzeButton';
 import { FavButton } from './FavButton';
+import { FollowFilterButton } from './FollowFilterButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,6 +117,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
       <AiFilter />
       {str(sp.ai) ? (
         <div className="ai-applied">✦ AI đã hiểu: <b>{str(sp.ai)}</b> · <a href="/">xóa lọc</a></div>
+      ) : null}
+      {advActive || str(sp.ai) || f.q || f.dnsStatus || f.since ? (
+        <div className="followbar">
+          <span className="muted">Lưu bộ lọc này thành watchlist để theo dõi domain mới khớp.</span>
+          <FollowFilterButton
+            filter={{ tld: f.tld, keywords: f.keywords, minLen: f.minLen, maxLen: f.maxLen, minScore: f.minScore, maxScore: f.maxScore, minAge: f.minAge, maxAge: f.maxAge, dnsStatus: f.dnsStatus, sort: f.sort }}
+            label={str(sp.ai) || (f.q ? `chứa "${f.q}"` : 'Lọc tuỳ chỉnh')}
+            loggedIn={!!user}
+          />
+        </div>
       ) : null}
 
       {/* Search real-time + cửa sổ ngày + sort (client) */}

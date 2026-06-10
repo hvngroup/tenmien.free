@@ -1,0 +1,33 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+
+/** Nút "Theo dõi kết quả lọc này" → tạo watchlist từ filter hiện tại → mở link watchlist. */
+export function FollowFilterButton({ filter, label, loggedIn }: { filter: unknown; label: string; loggedIn: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+
+  async function follow() {
+    if (busy) return;
+    if (!loggedIn) { window.location.href = '/login'; return; }
+    setBusy(true);
+    try {
+      const r = await fetch('/api/watchlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filter, label }),
+      });
+      if (r.status === 401) { window.location.href = '/login'; return; }
+      const j = await r.json();
+      if (j?.id) router.push(`/watchlist/${j.id}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button className="btn primary" onClick={follow} disabled={busy} style={{ whiteSpace: 'nowrap' }}>
+      {busy ? 'Đang tạo…' : '📋 Theo dõi kết quả này'}
+    </button>
+  );
+}
