@@ -39,8 +39,9 @@ export default async function GiveawayPage() {
 
       <h1 style={{ fontSize: 24, margin: '8px 0 4px' }}>🎁 Giveaway tên miền hằng tuần</h1>
       <p className="muted" style={{ marginTop: 0, marginBottom: 18 }}>
-        Mỗi tuần tặng 1 tên miền. Luật chơi: đăng nhập + viết ý tưởng xây website với tên miền của tuần.
-        Cuối tuần owner chọn ý tưởng hay nhất. Chương trình dự kiến chạy 8 tuần.
+        🎉 Mỗi tuần tụi mình tặng <b>FREE</b> 1 tên miền .vn xịn! Chơi cực dễ: đăng nhập rồi kể tụi mình nghe
+        bạn sẽ xây website gì với tên miền tuần này. Ý tưởng nào &ldquo;chất&rdquo; nhất là rinh domain về liền 🏆
+        Chạy 8 tuần, biết đâu chủ nhân tiếp theo lại là bạn 😉
       </p>
 
       {active ? (
