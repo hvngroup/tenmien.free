@@ -64,16 +64,29 @@ function buildConds(f: FeedFilter) {
   return conds;
 }
 
+/** Có đang lọc/tìm kiếm gì không (để quyết định cách xếp hạng). */
+function hasFilter(f: FeedFilter): boolean {
+  return !!(
+    f.tld?.length || f.keywords?.length || f.q ||
+    f.minLen != null || f.maxLen != null || f.minScore != null || f.maxScore != null ||
+    f.minAge != null || f.maxAge != null || f.dnsStatus || f.since
+  );
+}
+
 /** Danh sách domain đã chấm điểm cho feed, áp filter + sort + phân trang. */
 export async function listDomains(f: FeedFilter): Promise<FeedRow[]> {
   const db = getDb();
+  // sort 'score' (mặc định): KHÔNG lọc → ưu tiên domain đã phân tích AI; CÓ lọc → xếp theo
+  // độ khớp/chất lượng (coalesce ai/heuristic) để kết quả search đúng ý, không bị đẩy AI lên đầu.
+  const scoreOrder = hasFilter(f)
+    ? [desc(sql`coalesce(${scores.aiBrandability}, ${scores.score})`), desc(scores.score)]
+    : [sql`(${scores.aiBrandability} is not null) desc`, desc(scores.aiBrandability), desc(scores.score)];
   const orderBy =
     f.sort === 'newest'
       ? [desc(domains.freedAt)]
       : f.sort === 'age'
         ? [desc(domains.ageYears), desc(scores.score)]
-        // mặc định: ưu tiên domain ĐÃ chấm AI brandability (xếp theo điểm AI), rồi tới heuristic
-        : [sql`(${scores.aiBrandability} is not null) desc`, desc(scores.aiBrandability), desc(scores.score)];
+        : scoreOrder;
 
   const rows = await db
     .select({
