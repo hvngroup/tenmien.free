@@ -77,6 +77,19 @@ export async function parseFilter(query: string): Promise<ParsedFilter> {
 // ---------- 2. Phân tích domain + brandability ----------
 export const ANALYSIS_MODEL = 'claude-sonnet-4-6';
 
+/**
+ * Rubric brandability CHUNG cho cả phân tích lẻ lẫn batch — MỐC NEO rõ ràng giúp
+ * điểm nhất quán giữa các lần chạy (và đỡ lệch nếu đổi model).
+ */
+const BRANDABILITY_RUBRIC = `Thang BRANDABILITY 0-100 cho tên miền .vn (góc nhìn domainer VN). Chấm theo MỐC NEO:
+- 90-100: 1 từ đơn nghĩa rõ, RẤT ngắn (≤6 ký tự), đuôi .vn — cực dễ làm thương hiệu (vd vang.vn, xe.vn, nhadat.vn).
+- 75-89: ghép 2 từ nghĩa rõ hoặc từ tiếng Anh đẹp, dễ đọc/nhớ, hợp ngành có tiền (vd tinbank, muaban, foodbank).
+- 60-74: có nghĩa, đọc được, nhưng dài hơn / đuôi phụ (.com.vn, .io.vn) / hơi chung chung.
+- 40-59: nghĩa mờ, ghép gượng, dài, hơi khó nhớ.
+- 20-39: gần như vô nghĩa hoặc khó đọc.
+- 0-19: viết tắt / chuỗi rác.
+Tiêu chí: ngắn, dễ đọc/gõ/nhớ, có nghĩa (Việt không dấu hoặc Anh), gợi thương hiệu, đuôi (.vn > .com.vn > đuôi lạ).`;
+
 export interface DomainAnalysis {
   meaning: string;
   brandability: number; // 0-100
@@ -102,15 +115,18 @@ const ANALYSIS_SCHEMA = {
 
 const ANALYSIS_SYS = `Bạn là chuyên gia định giá tên miền .vn, tư vấn cho domainer Việt Nam. Phân tích 1 tên miền vừa được giải phóng và trả JSON:
 - meaning: ý nghĩa/cách đọc tên miền (tiếng Việt, 1-2 câu). Nhận ra từ tiếng Việt không dấu, viết tắt, thương hiệu, từ tiếng Anh.
-- brandability: 0-100, độ dễ nhớ/gõ/làm thương hiệu (ngắn, dễ đọc, có nghĩa → cao).
+- brandability: chấm ĐÚNG theo RUBRIC bên dưới (bám sát mốc neo, không tự ý lệch thang).
 - industries: 1-3 ngành phù hợp nhất (tiếng Việt).
 - valueEstimate: ước tính giá trị bán lại ở thị trường VN (vd "Thấp – dưới 5 triệu", "Trung bình – 5-30 triệu", "Cao – trên 50 triệu"). Thực tế, không thổi phồng.
 - verdict: 1-2 câu kết luận có nên ôm không và vì sao.
 - worthBuying: true nếu đáng đăng ký để bán lại/đầu tư.
-Ngắn gọn, thẳng thắn, dựa trên thực tế thị trường .vn.`;
+Ngắn gọn, thẳng thắn, dựa trên thực tế thị trường .vn.
+
+${BRANDABILITY_RUBRIC}`;
 
 // ---------- 3. Brandability hàng loạt (rerank top domain) ----------
-export const BRAND_MODEL = 'claude-haiku-4-5';
+// CÙNG model + CÙNG rubric với phân tích lẻ → điểm batch ≈ điểm khi bấm ✦ AI.
+export const BRAND_MODEL = ANALYSIS_MODEL;
 
 const BRAND_BATCH_SCHEMA = {
   type: 'object',
@@ -129,10 +145,9 @@ const BRAND_BATCH_SCHEMA = {
   additionalProperties: false,
 } as const;
 
-const BRAND_SYS = `Bạn chấm điểm BRANDABILITY (0-100) cho tên miền .vn dưới góc nhìn domainer/đầu tư Việt Nam.
-Cao = ngắn, dễ đọc/gõ/nhớ, có nghĩa rõ (tiếng Việt không dấu hoặc Anh), gợi thương hiệu, hợp ngành có tiền (tài chính, BĐS, TMĐT, game…).
-Thấp = dài lê thê, khó đọc, vô nghĩa, ghép cứng, viết tắt rối.
-Chấm cho TỪNG dòng theo SỐ THỨ TỰ. Đuôi .vn > .com.vn > đuôi lạ cộng nhẹ.`;
+const BRAND_SYS = `${BRANDABILITY_RUBRIC}
+
+Chấm brandability cho TỪNG tên miền trong danh sách theo SỐ THỨ TỰ (index), bám sát mốc neo trên để nhất quán.`;
 
 /** Chấm brandability 1 lô domain trong 1 call (rẻ/nhanh). Map theo INDEX nên không lệch tên. Trả Map name→điểm. */
 export async function brandabilityBatch(domains: string[]): Promise<Map<string, number>> {
