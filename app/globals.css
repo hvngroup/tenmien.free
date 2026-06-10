@@ -92,10 +92,10 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 
 /* List rows */
 .list{display:flex;flex-direction:column}
-/* left-pack: cột tên cố định → metrics bám sát tên; cột cuối (1fr) nuốt khoảng trống về mép phải.
-   Cột: idx | tên+meta | điểm | trạng-thái | ★ | (trống). Bỏ cột tuổi (đã có ở meta) + bỏ thanh bar.
-   Trạng-thái có cột riêng nên domain "đã đăng ký" + whois không đè lên cột điểm. */
-.row{display:grid;grid-template-columns:28px 300px 56px 176px 30px 1fr;gap:14px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
+/* data table: tên 1fr đầy trái; điểm/trạng-thái/★ căn cột thẳng hàng sát mép phải (không trôi).
+   Điểm bọc chip vàng nhạt cho dễ quét; hàng zebra xen kẽ. Bỏ cột tuổi (đã có ở meta) + thanh bar. */
+.row{display:grid;grid-template-columns:26px minmax(0,1fr) 76px 150px 28px;gap:18px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
+.row:nth-child(even){background:#fffaf0}
 .dom .name{display:flex;align-items:center;flex-wrap:wrap;gap:0}
 .row:hover{background:var(--panel)}
 .idx{color:var(--muted2);font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
@@ -103,10 +103,10 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 .dom .name{font-size:16px;font-weight:700;letter-spacing:-.01em}
 .dom .name .tld{color:var(--muted);font-weight:500}
 .dom .meta{color:var(--muted2);font-size:12px}
-.score{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.score{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;background:#fff3d6;border:1px solid var(--line);border-radius:9px;padding:3px 6px}
 .t-hi{color:var(--accent)} .t-mid{color:var(--amber)} .t-lo{color:var(--muted)}
-.status{display:flex;align-items:center;justify-content:flex-start;min-width:0}
-.fav{display:flex;align-items:center;justify-content:center}
+.status{display:flex;align-items:center;justify-content:flex-end;min-width:0}
+.fav{display:flex;align-items:center;justify-content:flex-end}
 .pill{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;white-space:nowrap;display:inline-flex;gap:5px;align-items:center;border:1px solid transparent;cursor:pointer}
 .pill.free{background:var(--ok-dim);border-color:var(--ok-bd);color:var(--ok)}
 .pill.taken{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
