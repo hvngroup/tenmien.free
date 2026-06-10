@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { track } from '@vercel/analytics';
 import { WhoisModal } from './WhoisModal';
 import { BuyButton } from './BuyButton';
 
@@ -74,6 +75,7 @@ export function DomainChecker({ initial = '', canBuy = false }: { initial?: stri
     }
     setTypedTld(tld);
     setState('loading'); setErr('');
+    track('search_run', { where: 'check' });
     try {
       const r = await fetch(`/api/search?name=${encodeURIComponent(sld)}`);
       const j = await r.json();

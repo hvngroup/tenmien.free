@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { track } from '@vercel/analytics';
 
 interface ParsedFilter {
   tld: string[];
@@ -42,6 +43,7 @@ export function AiFilter() {
     const query = text.trim();
     if (!query) return;
     setState('loading'); setErr('');
+    track('search_run', { where: 'feed_ai' });
     try {
       const r = await fetch('/api/ai/filter', {
         method: 'POST',

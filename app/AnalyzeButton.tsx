@@ -1,6 +1,7 @@
 'use client';
 import { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { track } from '@vercel/analytics';
 
 interface Analysis {
   meaning: string;
@@ -46,7 +47,7 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
       setState('error'); setErr(e instanceof Error ? e.message : 'lỗi');
     }
   }
-  function openModal() { setOpen(true); fetchOnce(); }
+  function openModal() { track('analyze_clicked'); setOpen(true); fetchOnce(); }
   // prefetch nếu cursor đậu trên nút ≥150ms (bỏ qua lướt nhanh) → bấm vào là gần như có sẵn
   function onEnter() { hoverTimer.current = setTimeout(fetchOnce, 150); }
   function onLeave() { if (hoverTimer.current) { clearTimeout(hoverTimer.current); hoverTimer.current = null; } }

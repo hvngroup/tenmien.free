@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { track } from '@vercel/analytics';
 
 const EXAMPLES = [
   'domain ngắn về tài chính, điểm cao',
@@ -28,6 +29,7 @@ export function WatchlistCreate() {
       if (r.status === 401) { window.location.href = '/login'; return; }
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'lỗi');
+      track('watchlist_created', { from: 'manual' });
       setText('');
       router.refresh();
     } catch (e) {
@@ -66,6 +68,7 @@ export function WatchlistControls({ id, type, alertEnabled }: { id: number; type
     if (alertEnabled || busy) return;
     setBusy(true);
     await fetch('/api/watchlist', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+    track('digest_optin', { type });
     router.refresh();
     setBusy(false);
   }

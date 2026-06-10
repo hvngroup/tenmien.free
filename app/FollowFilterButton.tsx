@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { track } from '@vercel/analytics';
 
 /** Nút "Theo dõi kết quả lọc này" → tạo watchlist từ filter hiện tại → mở link watchlist. */
 export function FollowFilterButton({ filter, label, loggedIn }: { filter: unknown; label: string; loggedIn: boolean }) {
@@ -19,7 +20,7 @@ export function FollowFilterButton({ filter, label, loggedIn }: { filter: unknow
       });
       if (r.status === 401) { window.location.href = '/login'; return; }
       const j = await r.json();
-      if (j?.slug) router.push(`/watchlist/${j.slug}`);
+      if (j?.slug) { track('watchlist_created', { from: 'follow_filter' }); router.push(`/watchlist/${j.slug}`); }
     } finally {
       setBusy(false);
     }
