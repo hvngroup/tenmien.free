@@ -42,18 +42,16 @@ function Row({ r, i }: { r: FeedRow; i: number }) {
         </div>
         <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>
       </div>
-      <div className="age">{r.ageYears}y</div>
       <div className="score">
-        <div className="num">
-          <span className={`t-${tr}`}>{shown}</span>
-          {r.aiBrandability != null ? <span className="ai-mark">✦</span> : null}
-          <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
-        </div>
-        <div className="bar"><i className={`bar-${tr}`} style={{ width: `${shown}%` }} /></div>
+        <span className={`t-${tr}`}>{shown}</span>
+        {r.aiBrandability != null ? <span className="ai-mark">✦</span> : null}
+        <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
       </div>
-      <div className="act">
-        <FavButton domain={r.name} initial loggedIn />
+      <div className="status">
         <CheckButton domain={r.name} cached={r.dnsStatus} />
+      </div>
+      <div className="fav">
+        <FavButton domain={r.name} initial loggedIn />
       </div>
     </div>
   );

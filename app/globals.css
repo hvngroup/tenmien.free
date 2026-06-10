@@ -89,9 +89,10 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 
 /* List rows */
 .list{display:flex;flex-direction:column}
-/* left-pack: tên cột cố định → metrics bám sát tên, không bị 1fr đẩy ra mép; cột thứ 6 (1fr)
-   nuốt khoảng trống dồn về mép phải thay vì để void to giữa tên và metrics. */
-.row{display:grid;grid-template-columns:28px 272px 52px 120px 172px 1fr;gap:14px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
+/* left-pack: cột tên cố định → metrics bám sát tên; cột cuối (1fr) nuốt khoảng trống về mép phải.
+   Cột: idx | tên+meta | điểm | trạng-thái | ★ | (trống). Bỏ cột tuổi (đã có ở meta) + bỏ thanh bar.
+   Trạng-thái có cột riêng nên domain "đã đăng ký" + whois không đè lên cột điểm. */
+.row{display:grid;grid-template-columns:28px 300px 56px 176px 30px 1fr;gap:14px;align-items:center;padding:13px 8px;border-bottom:1px solid var(--line)}
 .dom .name{display:flex;align-items:center;flex-wrap:wrap;gap:0}
 .row:hover{background:var(--panel)}
 .idx{color:var(--muted2);font-variant-numeric:tabular-nums;text-align:right;font-size:13px}
@@ -99,14 +100,10 @@ select.sortsel{background:var(--panel);border:1px solid var(--line);color:var(--
 .dom .name{font-size:16px;font-weight:700;letter-spacing:-.01em}
 .dom .name .tld{color:var(--muted);font-weight:500}
 .dom .meta{color:var(--muted2);font-size:12px}
-.age{color:var(--muted);font-size:13px;text-align:center}
-.score{display:flex;flex-direction:column;gap:4px}
-.score .num{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:5px}
-.score .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
-.score .bar i{display:block;height:100%;border-radius:3px}
+.score{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
 .t-hi{color:var(--accent)} .t-mid{color:var(--amber)} .t-lo{color:var(--muted)}
-.bar-hi{background:var(--accent)} .bar-mid{background:var(--amber)} .bar-lo{background:var(--muted2)}
-.act{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.status{display:flex;align-items:center;justify-content:flex-start;min-width:0}
+.fav{display:flex;align-items:center;justify-content:center}
 .pill{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;white-space:nowrap;display:inline-flex;gap:5px;align-items:center;border:1px solid transparent;cursor:pointer}
 .pill.free{background:var(--ok-dim);border-color:var(--ok-bd);color:var(--ok)}
 .pill.taken{background:var(--red-bg);border-color:var(--red-bd);color:var(--red)}
@@ -209,13 +206,12 @@ button.chip{cursor:pointer}
 /* ───────── mobile: rows → cards ───────── */
 @media(max-width:680px){
   .head{flex-direction:column;gap:10px}
-  .row{grid-template-columns:1fr auto;grid-template-areas:"dom act" "score score";row-gap:8px;padding:13px 4px}
+  .row{grid-template-columns:1fr auto auto;grid-template-areas:"dom score fav" "status status status";column-gap:12px;row-gap:8px;padding:13px 4px;align-items:center}
   .idx{display:none}
-  .dom{grid-area:dom}
-  .age{display:none}
-  .score{grid-area:score;flex-direction:row;align-items:center;gap:10px}
-  .score .bar{width:90px;flex:none}
-  .act{grid-area:act;align-self:start}
+  .dom{grid-area:dom;min-width:0}
+  .score{grid-area:score;justify-content:flex-end}
+  .fav{grid-area:fav}
+  .status{grid-area:status;justify-content:flex-start}
   .seg a{padding:6px 10px}
 }
 .cr-price{margin-top:10px;font-size:15px;color:var(--ok)}

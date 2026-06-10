@@ -136,17 +136,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                 </div>
                 <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>
               </div>
-              <div className="age">{r.ageYears}y</div>
               <div className="score">
-                <div className="num">
-                  <span className={`t-${tr}`}>{shown}</span>
-                  {r.aiBrandability != null ? <span className="ai-mark" title="Brandability do AI chấm">✦</span> : null}
-                  <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
-                </div>
-                <div className="bar"><i className={`bar-${tr}`} style={{ width: `${shown}%` }} /></div>
+                <span className={`t-${tr}`}>{shown}</span>
+                {r.aiBrandability != null ? <span className="ai-mark" title="Brandability do AI chấm">✦</span> : null}
+                <WhyButton name={r.name} score={r.score} reasons={r.reasons ?? []} compact />
               </div>
-              <div className="act">
+              <div className="status">
                 <CheckButton domain={r.name} cached={r.dnsStatus} />
+              </div>
+              <div className="fav">
                 <FavButton domain={r.name} initial={favSet.has(r.name)} loggedIn={!!user} />
               </div>
             </div>
