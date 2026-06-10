@@ -24,7 +24,7 @@ export function digestEmailHtml(label: string, rows: FeedRow[]): string {
     <div style="font-size:26px;font-weight:900;margin-bottom:2px"><span style="color:#e4002b">tênmiền</span><span style="color:#f5a300">.free</span></div>
     <div style="color:#a07a4c;font-size:13px;margin-bottom:18px">Tên miền .vn vừa giải phóng free</div>
     <div style="background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 3px 10px rgba(180,90,30,.12)">
-      <div style="padding:13px 14px;font-weight:700;color:#3a2614;border-bottom:2px solid #f1dbb0">&#128203; Top ${rows.length} &middot; watchlist &ldquo;${label}&rdquo;</div>
+      <div style="padding:13px 14px;font-weight:700;color:#3a2614;border-bottom:2px solid #f1dbb0">&#127381; ${rows.length} tên miền mới &middot; watchlist &ldquo;${label}&rdquo;</div>
       <table style="width:100%;border-collapse:collapse">${items}</table>
     </div>
     <div style="text-align:center;margin-top:18px">

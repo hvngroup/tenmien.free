@@ -97,8 +97,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           <div className="sub">Tên miền .vn vừa giải phóng (free) từ VNNIC — chấm điểm + brandability AI tự động.</div>
         </div>
         <div className="headcta">
-          <a className="btn" href="/check">⌕ Kiểm tra tên miền</a>
-          <a className="btn" href="/watchlist">🔔 Cảnh báo &amp; ★ Yêu thích</a>
+          <a className="btn" href="/check">⌕ Kiểm tra</a>
+          <a className="btn" href="/watchlist">📋 Theo dõi</a>
           {user ? (
             <span className="btn" title={user.email}>👤 {user.email.split('@')[0]}</span>
           ) : (

@@ -190,6 +190,20 @@ export const watchlists = pgTable(
   (t) => ({ userIdx: index('watchlists_user_idx').on(t.userId) }),
 );
 
+/** Domain đã gửi trong digest của 1 watchlist → tránh gửi lại list y hệt mỗi ngày. */
+export const digestSent = pgTable(
+  'digest_sent',
+  {
+    id: serial('id').primaryKey(),
+    watchlistId: integer('watchlist_id')
+      .notNull()
+      .references(() => watchlists.id, { onDelete: 'cascade' }),
+    domainName: text('domain_name').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ uniq: uniqueIndex('digest_sent_uniq').on(t.watchlistId, t.domainName) }),
+);
+
 export const notifyStatus = pgEnum('notify_status', ['pending', 'sent', 'failed']);
 
 /**

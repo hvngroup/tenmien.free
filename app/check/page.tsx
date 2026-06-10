@@ -21,7 +21,7 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
         </div>
         <div className="headcta">
           <a className="btn" href="/">← Feed</a>
-          <a className="btn" href="/watchlist">★ Watchlist</a>
+          <a className="btn" href="/watchlist">📋 Theo dõi</a>
         </div>
       </div>
       <h1 style={{ fontSize: 22, margin: '8px 0 4px' }}>Kiểm tra tên miền</h1>

@@ -20,10 +20,12 @@ async function main() {
     ? await rerankTop(200, r.newDomains.map((d) => d.domainName)).catch(() => 0)
     : 0;
   // digest cảnh báo AI hàng ngày (top 10 qua email)
-  const dg = process.env.RESEND_API_KEY ? await runDigest().catch(() => ({ sent: 0, failed: 0 })) : { sent: 0, failed: 0 };
+  const dg = process.env.RESEND_API_KEY
+    ? await runDigest().catch(() => ({ sent: 0, failed: 0, skipped: 0 }))
+    : { sent: 0, failed: 0, skipped: 0 };
   console.log(
     `[tick ${ts}] fetched=${r.fetched} new=${r.newDomains.length} queued=${r.queued} ` +
-      `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed} reranked=${reranked} digest=${dg.sent}/${dg.failed}`,
+      `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed} reranked=${reranked} digest=${dg.sent}sent/${dg.skipped}skip`,
   );
 }
 
