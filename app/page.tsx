@@ -171,7 +171,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
             <div className="row" key={r.name}>
               <div className="idx">{offset + i + 1}</div>
               <div className="dom">
-                <div className="name">{r.label}<span className="tld">.{r.tldType}</span></div>
+                <div className="name">
+                  {r.label}<span className="tld">.{r.tldType}</span>
+                  <AnalyzeButton domain={r.name} score={r.score} />
+                </div>
                 <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>
               </div>
               <div className="age">{r.ageYears}y</div>
@@ -183,7 +186,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
                 <div className="bar"><i className={`bar-${tr}`} style={{ width: `${r.score}%` }} /></div>
               </div>
               <div className="act">
-                <AnalyzeButton domain={r.name} score={r.score} />
                 <CheckButton domain={r.name} cached={r.dnsStatus} />
                 <a className="iconbtn" href="/watchlist" title="Thêm vào watchlist">★</a>
               </div>

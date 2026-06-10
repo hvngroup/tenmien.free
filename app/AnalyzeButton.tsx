@@ -36,7 +36,7 @@ export function AnalyzeButton({ domain, score }: { domain: string; score?: numbe
 
   return (
     <>
-      <button className="ai-trigger" onClick={load} title="Phân tích AI">✦</button>
+      <button className="ai-trigger" onClick={load} title="Phân tích AI · brandability">✦ AI</button>
       {open ? (
         <div className="why-overlay" onClick={() => setOpen(false)}>
           <div className="why-card ai-card" onClick={(e) => e.stopPropagation()}>
