@@ -9,6 +9,8 @@ import { CITY_TLDS } from '../core/tlds';
 const BATCH = 15; // full analysis khá dài → lô nhỏ để mỗi `claude -p` xong nhanh
 // launchd có PATH tối thiểu → dùng đường dẫn tuyệt đối (which claude = /usr/local/bin/claude).
 const CLAUDE_BIN = process.env.CLAUDE_BIN || '/usr/local/bin/claude';
+// Sonnet cho chấm hàng loạt: nhanh + nhẹ quota hơn Opus (mặc định CLI), chất lượng vẫn tốt.
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'sonnet';
 
 /**
  * Gọi `claude -p` lấy stdout. QUAN TRỌNG: stdin = 'ignore' (/dev/null) → EOF ngay,
@@ -16,7 +18,7 @@ const CLAUDE_BIN = process.env.CLAUDE_BIN || '/usr/local/bin/claude';
  */
 function runClaude(prompt: string, timeoutMs = 300_000): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn(CLAUDE_BIN, ['-p', prompt], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(CLAUDE_BIN, ['-p', '--model', CLAUDE_MODEL, prompt], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     const timer = setTimeout(() => {
