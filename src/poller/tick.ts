@@ -2,6 +2,7 @@ import { pollOnce } from './poll';
 import { deliverTelegram } from '../alerts/telegram';
 import { deliverEmail } from '../alerts/email';
 import { rerankTop } from '../ai/rerank';
+import { rerankViaClaude } from './rerank-claude';
 import { runDigest } from '../alerts/digest';
 import { closeDb } from '../db/client';
 
@@ -15,10 +16,14 @@ async function main() {
   const r = await pollOnce('today');
   const tg = process.env.TELEGRAM_BOT_TOKEN ? await deliverTelegram() : { sent: 0, failed: 0 };
   const em = process.env.RESEND_API_KEY ? await deliverEmail() : { sent: 0, failed: 0 };
-  // chấm brandability cho top 200 domain MỚI của poll này
-  const reranked = r.newDomains.length
-    ? await rerankTop(200, r.newDomains.map((d) => d.domainName)).catch(() => 0)
-    : 0;
+  // chấm brandability top 200 domain chưa-AI: ưu tiên Claude Code CLI (subscription, 0đ API);
+  // CLI lỗi/chưa `claude login` (trả -1) → fallback API rerank (cần ANTHROPIC_API_KEY + credit).
+  let reranked = await rerankViaClaude(200);
+  if (reranked < 0) {
+    reranked = r.newDomains.length
+      ? await rerankTop(200, r.newDomains.map((d) => d.domainName)).catch(() => 0)
+      : 0;
+  }
   // digest cảnh báo AI hàng ngày (top 10 qua email)
   const dg = process.env.RESEND_API_KEY
     ? await runDigest().catch(() => ({ sent: 0, failed: 0, skipped: 0 }))

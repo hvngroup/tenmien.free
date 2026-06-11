@@ -1,0 +1,144 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { and, desc, eq, isNull, notInArray } from 'drizzle-orm';
+import { getDb } from '../db/client';
+import { domains, scores } from '../db/schema';
+import { saveAnalysis } from '../db/analysis';
+import type { DomainAnalysis } from '../lib/ai';
+import { CITY_TLDS } from '../core/tlds';
+
+const exec = promisify(execFile);
+const BATCH = 40;
+// launchd có PATH tối thiểu → dùng đường dẫn tuyệt đối (which claude = /usr/local/bin/claude).
+const CLAUDE_BIN = process.env.CLAUDE_BIN || '/usr/local/bin/claude';
+const MODEL_LABEL = 'claude-code'; // chấm bằng Claude Code subscription (không tốn API)
+
+const RUBRIC = `Thang BRANDABILITY 0-100 cho tên miền .vn (góc domainer VN), bám MỐC NEO:
+- 90-100: 1 từ đơn nghĩa rõ, RẤT ngắn (≤6), .vn (vd vang.vn, nhadat.vn).
+- 75-89: ghép 2 từ nghĩa rõ / từ Anh đẹp, dễ đọc-nhớ, ngành có tiền (tinbank, muaban).
+- 60-74: có nghĩa, đọc được, dài hơn / đuôi phụ (.com.vn) / hơi chung chung.
+- 40-59: nghĩa mờ, ghép gượng, dài, khó nhớ.
+- 20-39: gần vô nghĩa / khó đọc.  0-19: viết tắt / rác.
+Cảnh giác tên dính thương hiệu lớn (VNPay, Vingroup, Đất Xanh…) → hạ điểm + ghi rủi ro.`;
+
+interface UnscoredRow {
+  name: string;
+  label: string;
+  tldType: string;
+  length: number;
+  ageYears: number;
+  score: number;
+}
+
+/** Top `limit` domain freed, có điểm heuristic nhưng CHƯA chấm AI (cao điểm trước). */
+async function topUnscored(limit: number): Promise<UnscoredRow[]> {
+  const db = getDb();
+  return db
+    .select({
+      name: domains.name,
+      label: domains.label,
+      tldType: domains.tldType,
+      length: domains.length,
+      ageYears: domains.ageYears,
+      score: scores.score,
+    })
+    .from(domains)
+    .innerJoin(scores, eq(scores.name, domains.name))
+    .where(
+      and(
+        eq(domains.status, 'freed' as const),
+        eq(scores.isAbbr, false),
+        notInArray(domains.tldType, CITY_TLDS),
+        isNull(scores.aiBrandability),
+      ),
+    )
+    .orderBy(desc(scores.score))
+    .limit(limit);
+}
+
+function buildPrompt(rows: UnscoredRow[]): string {
+  const list = rows
+    .map((r) => `${r.name} (dài ${r.length}, ${r.ageYears} năm tuổi, đuôi .${r.tldType})`)
+    .join('\n');
+  return `Bạn là chuyên gia định giá tên miền .vn cho domainer Việt. Chấm TỪNG tên miền dưới đây.
+
+${RUBRIC}
+
+Trả về ĐÚNG MỘT JSON array, KHÔNG markdown, KHÔNG giải thích ngoài JSON. Mỗi phần tử:
+{"name": string, "brandability": int 0-100, "meaning": "1-2 câu tiếng Việt", "industries": [1-3 ngành], "valueEstimate": "vd Trung bình – 5-30 triệu", "verdict": "1 câu có nên ôm", "worthBuying": boolean}
+
+Danh sách (${rows.length} tên):
+${list}`;
+}
+
+/** Gọi Claude Code CLI headless (subscription) chấm 1 lô, trả analysis theo name. */
+async function scoreBatchViaCLI(rows: UnscoredRow[]): Promise<Map<string, DomainAnalysis>> {
+  const prompt = buildPrompt(rows);
+  const { stdout } = await exec(CLAUDE_BIN, ['-p', prompt], {
+    maxBuffer: 8 * 1024 * 1024,
+    timeout: 180_000,
+  });
+  const m = stdout.match(/\[[\s\S]*\]/); // bóc JSON array đầu tiên
+  if (!m) throw new Error('CLI không trả JSON array');
+  const arr = JSON.parse(m[0]) as ({ name: string } & DomainAnalysis)[];
+  const out = new Map<string, DomainAnalysis>();
+  for (const a of arr) {
+    if (!a?.name) continue;
+    out.set(a.name, {
+      meaning: String(a.meaning ?? ''),
+      brandability: Math.max(0, Math.min(100, Math.round(Number(a.brandability) || 0))),
+      industries: Array.isArray(a.industries) ? a.industries.map(String) : [],
+      valueEstimate: String(a.valueEstimate ?? ''),
+      verdict: String(a.verdict ?? ''),
+      worthBuying: !!a.worthBuying,
+    });
+  }
+  return out;
+}
+
+/**
+ * Chấm top `limit` domain chưa-AI bằng Claude Code CLI (subscription, KHÔNG tốn API).
+ * Cần `claude login` trước. Trả số đã chấm. Lỗi (chưa login/CLI thiếu) → trả -1 để caller fallback.
+ */
+export async function rerankViaClaude(limit: number): Promise<number> {
+  let rows: UnscoredRow[];
+  try {
+    rows = await topUnscored(limit);
+  } catch {
+    return 0;
+  }
+  if (!rows.length) return 0;
+  const db = getDb();
+  let n = 0;
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const batch = rows.slice(i, i + BATCH);
+    try {
+      const map = await scoreBatchViaCLI(batch);
+      for (const r of batch) {
+        const a = map.get(r.name);
+        if (!a) continue;
+        await saveAnalysis(r.name, a, MODEL_LABEL).catch(() => {});
+        await db.update(scores).set({ aiBrandability: a.brandability }).where(eq(scores.name, r.name));
+        n += 1;
+      }
+    } catch (e) {
+      // lô đầu fail (vd chưa login) → báo caller fallback; lô sau fail → bỏ qua lô đó
+      if (i === 0) {
+        console.error('[rerank-claude] CLI lỗi (đã `claude login` chưa?):', e instanceof Error ? e.message : e);
+        return -1;
+      }
+    }
+  }
+  return n;
+}
+
+// Chạy trực tiếp: bun run src/poller/rerank-claude.ts [limit]
+const isMain = import.meta.url === `file://${process.argv[1]}`;
+if (isMain) {
+  const limit = process.argv[2] ? Number(process.argv[2]) : 200;
+  const { closeDb } = await import('../db/client');
+  const n = await rerankViaClaude(limit);
+  console.log(n < 0 ? '[rerank-claude] FAIL — cần `claude login`' : `[rerank-claude] đã chấm ${n} domain (subscription, 0đ API)`);
+  await closeDb();
+  process.exit(n < 0 ? 1 : 0);
+}
