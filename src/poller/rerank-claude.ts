@@ -1,5 +1,4 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { spawn } from 'node:child_process';
 import { and, desc, eq, isNull, notInArray } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import { domains, scores } from '../db/schema';
@@ -7,10 +6,35 @@ import { saveAnalysis } from '../db/analysis';
 import type { DomainAnalysis } from '../lib/ai';
 import { CITY_TLDS } from '../core/tlds';
 
-const exec = promisify(execFile);
-const BATCH = 40;
+const BATCH = 15; // full analysis khá dài → lô nhỏ để mỗi `claude -p` xong nhanh
 // launchd có PATH tối thiểu → dùng đường dẫn tuyệt đối (which claude = /usr/local/bin/claude).
 const CLAUDE_BIN = process.env.CLAUDE_BIN || '/usr/local/bin/claude';
+
+/**
+ * Gọi `claude -p` lấy stdout. QUAN TRỌNG: stdin = 'ignore' (/dev/null) → EOF ngay,
+ * nếu để stdin pipe mở thì claude -p TREO chờ input tới timeout.
+ */
+function runClaude(prompt: string, timeoutMs = 300_000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(CLAUDE_BIN, ['-p', prompt], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      reject(new Error(`claude -p timeout ${timeoutMs}ms`));
+    }, timeoutMs);
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (err += d));
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      code === 0 ? resolve(out) : reject(new Error(err.slice(0, 200) || `claude -p exit ${code}`));
+    });
+  });
+}
 const MODEL_LABEL = 'claude-code'; // chấm bằng Claude Code subscription (không tốn API)
 
 const RUBRIC = `Thang BRANDABILITY 0-100 cho tên miền .vn (góc domainer VN), bám MỐC NEO:
@@ -74,11 +98,8 @@ ${list}`;
 /** Gọi Claude Code CLI headless (subscription) chấm 1 lô, trả analysis theo name. */
 async function scoreBatchViaCLI(rows: UnscoredRow[]): Promise<Map<string, DomainAnalysis>> {
   const prompt = buildPrompt(rows);
-  const { stdout } = await exec(CLAUDE_BIN, ['-p', prompt], {
-    maxBuffer: 8 * 1024 * 1024,
-    timeout: 180_000,
-  });
-  const m = stdout.match(/\[[\s\S]*\]/); // bóc JSON array đầu tiên
+  const stdout = await runClaude(prompt);
+  const m = stdout.match(/\[[\s\S]*\]/); // bóc JSON array (kể cả khi bọc ```json)
   if (!m) throw new Error('CLI không trả JSON array');
   const arr = JSON.parse(m[0]) as ({ name: string } & DomainAnalysis)[];
   const out = new Map<string, DomainAnalysis>();
