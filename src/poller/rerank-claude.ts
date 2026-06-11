@@ -145,11 +145,9 @@ export async function rerankViaClaude(limit: number): Promise<number> {
         n += 1;
       }
     } catch (e) {
-      // lô đầu fail (vd chưa login) → báo caller fallback; lô sau fail → bỏ qua lô đó
-      if (i === 0) {
-        console.error('[rerank-claude] CLI lỗi (đã `claude login` chưa?):', e instanceof Error ? e.message : e);
-        return -1;
-      }
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error(`[rerank-claude] lô @${i} (${batch.length} domain) LỖI:`, msg.slice(0, 240));
+      if (i === 0) return -1; // lô đầu fail (vd chưa login) → caller fallback
     }
   }
   return n;
