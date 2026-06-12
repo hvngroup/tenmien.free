@@ -3,6 +3,7 @@ import { deliverTelegram } from '../alerts/telegram';
 import { deliverEmail } from '../alerts/email';
 import { rerankTop } from '../ai/rerank';
 import { rerankViaClaude } from './rerank-claude';
+import { runDnsCheck } from '../alerts/dnscheck';
 import { runDigest } from '../alerts/digest';
 import { closeDb } from '../db/client';
 
@@ -14,6 +15,11 @@ import { closeDb } from '../db/client';
 async function main() {
   const ts = new Date().toISOString();
   const r = await pollOnce('today');
+  // check DNS (đã-đăng-ký-chưa) cho domain MỚI ngay sau scrape — domain mới có dns_checked_at=null
+  // nên runDnsCheck (nulls-first) check đúng chúng trước; feed hiện trạng thái taken/free luôn.
+  const dns = r.newDomains.length
+    ? await runDnsCheck({ limit: r.newDomains.length, concurrency: 30 }).catch(() => ({ checked: 0, taken: 0, available: 0 }))
+    : { checked: 0, taken: 0, available: 0 };
   const tg = process.env.TELEGRAM_BOT_TOKEN ? await deliverTelegram() : { sent: 0, failed: 0 };
   const em = process.env.RESEND_API_KEY ? await deliverEmail() : { sent: 0, failed: 0 };
   // chấm brandability top 200 domain chưa-AI: ưu tiên Claude Code CLI (subscription, 0đ API);
@@ -30,6 +36,7 @@ async function main() {
     : { sent: 0, failed: 0, skipped: 0 };
   console.log(
     `[tick ${ts}] fetched=${r.fetched} new=${r.newDomains.length} queued=${r.queued} ` +
+      `dns=${dns.checked}(${dns.taken}taken/${dns.available}free) ` +
       `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed} reranked=${reranked} digest=${dg.sent}sent/${dg.skipped}skip`,
   );
 }

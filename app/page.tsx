@@ -92,7 +92,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
           <div className="sub">Tên miền .vn vừa được giải phóng (free) từ VNNIC.</div>
           <div className="headstat">
             <b>{total.toLocaleString('vi-VN')}</b> tên miền
-            {todayCount > 0 ? <> · <span className="today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</span></> : null}
+            {todayCount > 0 ? <> · <a className="today" href="/?since=today">{todayCount.toLocaleString('vi-VN')} mới hôm nay</a></> : null}
           </div>
         </div>
         <TopNav user={user} active="feed" />
