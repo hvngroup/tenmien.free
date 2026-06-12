@@ -105,6 +105,16 @@ export async function setAlertWatchlist(userId: string, id: number): Promise<voi
     .where(and(eq(watchlists.userId, userId), eq(watchlists.id, id)));
 }
 
+/** Bật alert theo slug (migrate watchlist ẩn danh — chỉ 1 list/user nhận email). */
+export async function setAlertBySlug(userId: string, slug: string): Promise<void> {
+  const db = getDb();
+  await db.update(watchlists).set({ alertEnabled: 0 }).where(eq(watchlists.userId, userId));
+  await db
+    .update(watchlists)
+    .set({ alertEnabled: 1 })
+    .where(and(eq(watchlists.userId, userId), eq(watchlists.slug, slug)));
+}
+
 /** Top N domain của 1 watchlist (favorite → domain ★ xếp theo điểm; ai → listDomains(filter)). */
 export async function watchlistTop(userId: string, wl: Watchlist, limit: number): Promise<FeedRow[]> {
   if (wl.type === 'favorite') {

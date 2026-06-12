@@ -390,3 +390,13 @@ button.chip{cursor:pointer}
 .seo-nav h2{font-size:14px;color:var(--muted);margin:0 0 8px}
 .seo-chips{display:flex;flex-wrap:wrap;gap:6px}
 .seo-chips .pill.on{border-color:var(--accent);color:var(--accent);font-weight:800}
+
+/* watchlist ẩn danh (chưa đăng nhập) */
+.anonwl{display:flex;flex-direction:column;gap:12px;max-width:560px}
+.anonwl-note{background:var(--ok-dim);border:1px solid var(--ok-bd);border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.55}
+.anonwl-empty{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:560px;line-height:1.6}
+.anonwl-empty a{color:var(--accent);font-weight:700}
+.anonwl-form{display:flex;gap:8px;align-items:stretch;max-width:420px}
+.anonwl-form .auth-input{flex:1}
+.wl-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.wl-card .wl-head{display:flex;justify-content:space-between;align-items:center;gap:8px}

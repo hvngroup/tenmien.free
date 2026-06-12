@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '../../../src/lib/auth';
 import { parseFilter, type ParsedFilter } from '../../../src/lib/ai';
-import { createAiWatchlist, deleteWatchlist, setAlertWatchlist } from '../../../src/db/lists';
+import { createAiWatchlist, deleteWatchlist, setAlertBySlug, setAlertWatchlist } from '../../../src/db/lists';
 import type { FeedFilter } from '../../../src/db/queries';
 
 export const runtime = 'nodejs';
@@ -47,11 +47,13 @@ export async function POST(req: Request) {
     /* noop */
   }
 
-  // (a) tạo từ filter có sẵn (nút "Theo dõi kết quả lọc")
+  // (a) tạo từ filter có sẵn (nút "Theo dõi kết quả lọc" / migrate watchlist ẩn danh)
   if (body?.filter && typeof body.filter === 'object') {
     const filter = sanitizeFilter(body.filter);
     const label = String(body.label || 'Lọc tuỳ chỉnh').slice(0, 80);
     const slug = await createAiWatchlist(user.id, label, filter);
+    // alert:true (migrate ẩn danh → digest opt-in 1 bước) — chỉ 1 list/user nhận email
+    if (body.alert === true) await setAlertBySlug(user.id, slug);
     return NextResponse.json({ ok: true, slug });
   }
 

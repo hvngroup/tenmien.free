@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
 import { getCurrentUser } from '../../src/lib/auth';
+import { AnonWatchlists } from './AnonWatchlists';
 import { type FeedRow } from '../../src/db/queries';
 import { listWatchlists, watchlistTop, type Watchlist } from '../../src/db/lists';
 import { WatchlistCreate, WatchlistControls } from '../WatchlistUI';
@@ -62,7 +62,17 @@ function Header({ user }: { user?: { email: string } | null }) {
 
 export default async function WatchlistPage() {
   const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  // Khách chưa đăng nhập: KHÔNG đá sang /login (friction giết retention — TODOS P2).
+  // Hiện watchlist localStorage + opt-in email 1 bước (AnonWatchlists tự migrate).
+  if (!user) {
+    return (
+      <div className="wrap">
+        <Header user={null} />
+        <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>🔖 Watchlist của bạn</h2>
+        <AnonWatchlists />
+      </div>
+    );
+  }
 
   const lists = await listWatchlists(user.id);
   const tops = await Promise.all(lists.map((wl) => watchlistTop(user.id, wl, 10)));
