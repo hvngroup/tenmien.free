@@ -376,3 +376,17 @@ button.chip{cursor:pointer}
 .dpage-related a .tld{color:var(--accent)}
 .dpage-cta{display:flex;gap:10px;flex-wrap:wrap;background:none!important;border:none!important;box-shadow:none!important;padding:0!important}
 .btn.ghost{background:transparent}
+
+/* trang SEO list /ngay/[date] + /duoi/[tld] */
+.seo-h1{font-size:24px;margin:4px 0 16px}
+.seo-h1 small{color:var(--muted);font-weight:500;font-size:14px}
+.seo-h1 .tld{color:var(--accent)}
+.seo-list{list-style:none;margin:0 0 24px;padding:0;display:flex;flex-direction:column;gap:6px}
+.seo-list li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:8px 13px;background:var(--panel)}
+.seo-list a{font-weight:700;text-decoration:none;color:inherit;word-break:break-all;flex:1}
+.seo-list a:hover{color:var(--accent)}
+.seo-list a .tld{color:var(--accent)}
+.seo-list .muted{font-size:12.5px;white-space:nowrap}
+.seo-nav h2{font-size:14px;color:var(--muted);margin:0 0 8px}
+.seo-chips{display:flex;flex-wrap:wrap;gap:6px}
+.seo-chips .pill.on{border-color:var(--accent);color:var(--accent);font-weight:800}
