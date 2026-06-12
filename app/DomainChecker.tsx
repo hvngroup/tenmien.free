@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { track } from '@vercel/analytics';
 import { WhoisModal } from './WhoisModal';
 import { BuyButton } from './BuyButton';
@@ -36,6 +36,16 @@ export function DomainChecker({ initial = '', canBuy = false }: { initial?: stri
   const [err, setErr] = useState('');
   const [sugState, setSugState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [suggestions, setSuggestions] = useState<SugResult[]>([]);
+
+  // Đến từ link ?d=... (vd CTA trang /d/[name]) → tự chạy kiểm tra luôn, khỏi bấm lại.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (initial && !autoRan.current) {
+      autoRan.current = true;
+      void search(initial);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initial]);
 
   // Gợi ý tên brandable từ NGUYÊN cụm từ khoá (giữ dấu để AI hiểu nghĩa).
   async function loadSuggest(kw: string) {

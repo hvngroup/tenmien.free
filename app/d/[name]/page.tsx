@@ -4,7 +4,6 @@ import { notFound } from 'next/navigation';
 import { getDomainPage, relatedDomains } from '../../../src/db/domain-page';
 import { Brand } from '../../Brand';
 import { CheckButton } from '../../CheckButton';
-import { WhoisModal } from '../../WhoisModal';
 import { ShareButton } from './ShareButton';
 
 /**
@@ -38,13 +37,19 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
   if (!d) return { title: 'Không tìm thấy tên miền' };
   const shown = d.aiBrandability ?? d.score;
   const stat = d.dnsStatus === 'taken' ? 'đã được đăng ký lại' : 'đang còn trống';
-  const title = `${d.name} — tên miền vừa giải phóng, điểm ${shown}/100`;
-  const description =
-    d.analysis?.meaning?.slice(0, 155) ??
-    `${d.name} vừa được VNNIC giải phóng ngày ${fmtDate(d.freedAt)}, ${d.ageYears} năm tuổi, hiện ${stat}. Điểm brandability ${shown}/100.`;
+  const inds = d.analysis?.industries ?? [];
+  // ngành trong title + description = từ khóa SEO chính ("tên miền ngành quà tặng")
+  const title = inds.length
+    ? `${d.name} — tên miền ngành ${inds[0]}, điểm ${shown}/100, ${stat}`
+    : `${d.name} — tên miền vừa giải phóng, điểm ${shown}/100`;
+  const description = inds.length
+    ? `${d.name} ${stat} — tên miền phù hợp ngành ${inds.join(', ')}. ${d.analysis?.meaning ?? ''}`.slice(0, 158)
+    : (d.analysis?.meaning?.slice(0, 158) ??
+      `${d.name} vừa được VNNIC giải phóng ngày ${fmtDate(d.freedAt)}, ${d.ageYears} năm tuổi, hiện ${stat}. Điểm brandability ${shown}/100.`);
   return {
     title,
     description,
+    keywords: [d.name, 'tên miền .vn', 'tên miền vừa giải phóng', 'mua tên miền', ...inds.map((i) => `tên miền ${i}`)],
     alternates: { canonical: `/d/${encodeURIComponent(d.name)}` },
     openGraph: {
       title,
@@ -58,28 +63,76 @@ export async function generateMetadata({ params }: { params: Promise<{ name: str
 export default async function DomainPage({ params }: { params: Promise<{ name: string }> }) {
   const d = await load(params);
   if (!d) notFound();
-  const related = await relatedDomains(d);
+  const { sameIndustry, others } = await relatedDomains(d);
   const shown = d.aiBrandability ?? d.score;
   const a = d.analysis;
+  const inds = a?.industries ?? [];
+  const free = d.dnsStatus !== 'taken';
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: d.name,
-    description: a?.meaning ?? `Tên miền ${d.name} vừa được giải phóng từ VNNIC.`,
-    category: 'Domain name',
-    ...(d.dnsStatus !== 'taken'
-      ? {
-          offers: {
-            '@type': 'Offer',
-            availability: 'https://schema.org/InStock',
-            priceCurrency: 'VND',
-            price: d.tldType === 'vn' ? 480000 : 350000,
-            description: 'Phí đăng ký tham khảo năm đầu (đăng ký tại nhà đăng ký .vn bất kỳ)',
+  // 3 khối schema.org: Product/Offer + BreadcrumbList + FAQPage (rich results)
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: d.name,
+      description: a?.meaning ?? `Tên miền ${d.name} vừa được giải phóng từ VNNIC.`,
+      category: 'Domain name',
+      ...(inds.length ? { keywords: inds.join(', ') } : {}),
+      ...(free
+        ? {
+            offers: {
+              '@type': 'Offer',
+              availability: 'https://schema.org/InStock',
+              priceCurrency: 'VND',
+              price: d.tldType === 'vn' ? 480000 : 350000,
+              description: 'Phí đăng ký tham khảo năm đầu (đăng ký tại nhà đăng ký .vn bất kỳ)',
+            },
+          }
+        : {}),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Tên miền vừa giải phóng', item: 'https://tenmien.free/' },
+        { '@type': 'ListItem', position: 2, name: `.${d.tldType}`, item: `https://tenmien.free/duoi/${d.tldType}` },
+        { '@type': 'ListItem', position: 3, name: d.name },
+      ],
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: `${d.name} còn trống không?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: free
+              ? `Theo DNS check gần nhất, ${d.name} đang còn trống và có thể đăng ký tại nhà đăng ký .vn bất kỳ.`
+              : `${d.name} đã được đăng ký lại sau khi giải phóng.`,
           },
-        }
-      : {}),
-  };
+        },
+        {
+          '@type': 'Question',
+          name: `${d.name} có đáng mua không?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: a?.verdict ?? `Điểm brandability ${shown}/100, ${d.ageYears} năm tuổi, giải phóng ${fmtDate(d.freedAt)}.`,
+          },
+        },
+        ...(inds.length
+          ? [
+              {
+                '@type': 'Question',
+                name: `${d.name} hợp ngành nào?`,
+                acceptedAnswer: { '@type': 'Answer', text: `Tên miền phù hợp ngành ${inds.join(', ')}.` },
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
 
   return (
     <div className="wrap">
@@ -103,8 +156,8 @@ export default async function DomainPage({ params }: { params: Promise<{ name: s
             <span className={`score-chip t-${tier(shown)}`}>
               {shown}/100{d.aiBrandability != null ? ' ✦' : ''}
             </span>
+            {/* CheckButton tự kèm whois khi taken — không render WhoisModal riêng (tránh 2 nút) */}
             <CheckButton domain={d.name} cached={d.dnsStatus} />
-            {d.dnsStatus === 'taken' ? <WhoisModal domain={d.name} /> : null}
             <ShareButton name={d.name} />
           </div>
         </header>
@@ -126,7 +179,17 @@ export default async function DomainPage({ params }: { params: Promise<{ name: s
             <dl>
               <div><dt>Brandability</dt><dd>{a.brandability}/100</dd></div>
               {a.industries.length ? (
-                <div><dt>Ngành phù hợp</dt><dd>{a.industries.join(', ')}</dd></div>
+                <div>
+                  <dt>Ngành phù hợp</dt>
+                  <dd>
+                    {a.industries.map((ind, i) => (
+                      <span key={ind}>
+                        {i > 0 ? ', ' : ''}
+                        <Link className="ind-link" href={`/nganh/${encodeURIComponent(ind)}`}>{ind}</Link>
+                      </span>
+                    ))}
+                  </dd>
+                </div>
               ) : null}
               <div><dt>Ước tính giá trị</dt><dd>{a.valueEstimate}</dd></div>
             </dl>
@@ -148,11 +211,28 @@ export default async function DomainPage({ params }: { params: Promise<{ name: s
           </section>
         )}
 
-        {related.length ? (
+        {sameIndustry.length ? (
           <section className="dpage-related">
-            <h2>Tên miền liên quan</h2>
+            <h2>Tên miền cùng ngành {inds.slice(0, 2).join(', ')}</h2>
             <ul>
-              {related.map((r) => (
+              {sameIndustry.map((r) => (
+                <li key={r.name}>
+                  <Link href={`/d/${encodeURIComponent(r.name)}`}>
+                    {r.label}
+                    <span className="tld">.{r.tldType}</span>
+                  </Link>
+                  <span className={`score-chip t-${tier(r.aiBrandability ?? r.score)}`}>{r.aiBrandability ?? r.score}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {others.length ? (
+          <section className="dpage-related">
+            <h2>Tên miền điểm tương đương</h2>
+            <ul>
+              {others.map((r) => (
                 <li key={r.name}>
                   <Link href={`/d/${encodeURIComponent(r.name)}`}>
                     {r.label}
@@ -166,7 +246,7 @@ export default async function DomainPage({ params }: { params: Promise<{ name: s
         ) : null}
 
         <section className="dpage-cta">
-          <Link className="btn" href={`/check?q=${encodeURIComponent(d.label)}`}>
+          <Link className="btn" href={`/check?d=${encodeURIComponent(d.label)}`}>
             ⌕ Kiểm tra mọi đuôi .vn cho “{d.label}”
           </Link>
           <Link className="btn ghost" href="/?since=today">

@@ -87,6 +87,37 @@ export async function recentFreedDates(): Promise<string[]> {
   return rows.map((r) => r.d);
 }
 
+/** Domain theo NGÀNH (industries của phân tích AI chứa đúng chuỗi), điểm cao trước. */
+export async function domainsByIndustry(industry: string, limit = 200): Promise<SeoRow[]> {
+  const db = getDb();
+  const { domainAnalysis } = await import('./schema');
+  return db
+    .select(cols)
+    .from(domains)
+    .innerJoin(scores, eq(scores.name, domains.name))
+    .innerJoin(domainAnalysis, eq(domainAnalysis.name, domains.name))
+    .where(and(...baseConds, sql`${domainAnalysis.industries} ? ${industry}`))
+    .orderBy(desc(sql`coalesce(${scores.aiBrandability}, ${scores.score})`))
+    .limit(limit);
+}
+
+/** Top ngành phổ biến (≥ minCount domain) — cho trang ngành + sitemap. */
+export async function topIndustries(minCount = 10, limit = 60): Promise<{ industry: string; n: number }[]> {
+  const db = getDb();
+  const { domainAnalysis } = await import('./schema');
+  const rows = await db
+    .select({
+      industry: sql<string>`jsonb_array_elements_text(${domainAnalysis.industries})`,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(domainAnalysis)
+    .groupBy(sql`1`)
+    .having(sql`count(*) >= ${minCount}`)
+    .orderBy(desc(sql`count(*)`))
+    .limit(limit);
+  return rows;
+}
+
 /** Các đuôi đang có trong feed (cho sitemap + trang đuôi). */
 export async function visibleTlds(): Promise<string[]> {
   const db = getDb();

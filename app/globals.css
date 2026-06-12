@@ -400,3 +400,5 @@ button.chip{cursor:pointer}
 .anonwl-form .auth-input{flex:1}
 .wl-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .wl-card .wl-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ind-link{color:var(--accent);text-decoration:none}
+.ind-link:hover{text-decoration:underline}
