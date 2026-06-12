@@ -2,63 +2,40 @@
 
 Growth-loop backlog (from /plan-ceo-review 2026-06-10, free-data-tool path).
 
-## P1 — Instrument the funnel (ACCEPTED, do now)
-Vercel Web Analytics + custom events so we can see the growth loop.
-- [ ] Add `@vercel/analytics` (<Analytics/> in app/layout.tsx)
-- [ ] Events: `search_run` (check + feed search), `analyze_clicked` (✦ AI),
-      `watchlist_created`, `digest_optin`
-- [ ] Watch 2-4 weeks → traffic source split + activation + watchlist conversion
+## Theo dõi (đang chạy, chờ dữ liệu)
+- [ ] Funnel: xem Vercel Analytics 2-4 tuần → traffic source split + activation
+      + watchlist conversion (events đã live từ 2026-06-10)
+- [ ] Feed ranking: .vn-only rerank đẩy mọi .vn lên trên .com.vn heuristic cao —
+      xem feed thật vài hôm, nếu .com.vn đẹp bị dìm quá → coalesce(ai, score)
+      cho default sort
+- [ ] SEO: theo dõi Google Search Console sau khi submit sitemap
+      (https://tenmien.free/sitemap.xml) — index coverage + query nào landing
 
-## P2 — Programmatic SEO (DEFERRED — gated on data)
-Gate: build only if search ≥15% of traffic OR /check Google-landings non-trivial.
-- Per-domain indexable ISR page (/d/{ten}.vn) with meta/OG + schema.org
-- Daily / category / TLD list pages, statically rendered
-- sitemap.xml + robots; drop blanket `force-dynamic` where it blocks indexing
-Why: 15.8k domains + a daily freed stream = programmatic-SEO goldmine; VN domainers
-Google "tên miền .vn vừa giải phóng".
+## Việc thủ công còn lại (cần tài khoản/quyết định của owner)
+- [ ] (Tùy chọn) HEARTBEAT_URL ngoài (healthchecks.io) — dead-man độc lập thứ 2;
+      hiện đã có Vercel Cron /api/health/poller (email nếu poll im >26h)
+- [ ] (Tùy chọn) CRON_SECRET trên Vercel env để khóa /api/health/poller
+- [ ] Submit sitemap lên Google Search Console + Bing Webmaster
+- [ ] Seed OG card vào FB groups / Zalo / forum domainer VN (distribution P3)
 
-## P2 — Remove watchlist login friction (DEFERRED — gated on conversion metric)
-First-timers must OTP-login to save → retention loop never starts for most.
-- Anonymous watchlist (localStorage) that converts to account on digest opt-in
-- Email-only digest opt-in (no full login)
-Confirm with the watchlist-conversion number before building.
-
-## P3 — Distribution
-- Shareable "look at this domain" OG card → seed VN domainer FB groups / Zalo / forums
-
-## Poller pipeline hardening (from /plan-eng-review 2026-06-11)
-Gốc của "scrape trượt 09–11/06 mà không ai biết". Đã hoãn, ghi lại để xử lý sau.
-
-### P1 — A1: Pipeline mù về thất bại (lỗ hổng lớn nhất)
-- [ ] Set `HEARTBEAT_URL` (healthchecks.io free) trong plist + .env.local.
-      poll.ts:27 đã có sẵn code ping — chỉ thiếu env → đang là dead code.
-      Ping khi thành công; im lặng quá hạn = service báo SMS/email cho mình.
-Why: tick fail / fetched=0 chỉ vào poller.err.log, không ai đọc. Tuần này mất
-3 ngày dữ liệu, phát hiện bằng mắt chứ không phải hệ thống tự báo.
-
-### P2 — A2: Lịch 1-lần-07:00 nằm đúng mép roll nguồn
-- [ ] Thêm lần chạy thứ 2 ~12:00 VN (StartCalendarInterval nhận mảng giờ) làm
-      lưới an toàn nếu tenmien.vn roll bảng 'today' sau 07:00. Digest vẫn 1 lần
-      nhờ dedup 30 ngày. (Hoặc đổi scrape sang bảng last30 — không sót dù timing.)
-Why: quan sát nguồn roll giữa 06:00–07:17 VN; 07:00 vẫn trong cửa sổ → ngày nào
-roll lúc 07:05 là tick fetched=0, không có lần 2 cứu.
-
-### P2 — A3: .vn về sau giờ chạy = mất AI vĩnh viễn
-- [ ] rerank-claude.ts lọc `freed hôm nay (VN)` + `tldType='vn'`. .vn freed sau
-      lần chạy 07:00 → hôm sau không "hôm nay" → kẹt heuristic mãi. Cân nhắc:
-      lần chạy thứ 2 (A2) vớt; HOẶC rerank "top unscored .vn" trong 48h thay vì
-      chỉ "hôm nay".
-
-### P3 — Q1: DRY guard localhost copy-paste 6 lần
-- [ ] Rút `const hasDb = /localhost|127\.0\.0\.1/.test(DATABASE_URL)` (6 file test,
-      commit 207a2b3) về 1 helper `src/test/requireLocalDb.ts`. File test thứ 7
-      quên guard = lại nguy cơ TRUNCATE prod.
-
-### P3 — T1: Logic mới chưa có test
-- [ ] Test `topUnscored` (rerank-claude.ts): seed 1 .vn hôm nay + 1 .com.vn hôm
-      nay + 1 .vn hôm qua → chỉ .vn-hôm-nay trả về. Chống regress lọc sai.
-
-### Theo dõi — P1: .vn-only rerank đổi thứ hạng feed mặc định
-- [ ] Feed sort `ai_brandability desc nulls last` → mọi .vn (kể cả AI 40) xếp
-      TRÊN mọi .com.vn/.io.vn heuristic 90. Xem feed thật vài hôm: .com.vn đẹp có
-      bị dìm quá không? Nếu có → cân nhắc coalesce(ai, score) cho cả default sort.
+## Completed
+- [x] **P1 Funnel instrumentation** — @vercel/analytics + events search_run /
+      analyze_clicked / watchlist_created / digest_optin / giveaway_entered /
+      domain_shared — *2026-06-10 → 12*
+- [x] **P2 Programmatic SEO** — /d/[name] ISR + meta/OG/canonical + schema.org,
+      /ngay/[date] + /duoi/[tld], sitemap 15.6k URL, robots.txt, internal links
+      từ feed + related domains — *2026-06-12*
+- [x] **P2 Watchlist login friction** — anonymous watchlist (localStorage) ở
+      /watchlist không cần login; digest opt-in 1 bước (email → mã 8 số → tự
+      migrate list + bật alert) — *2026-06-12*
+- [x] **P3 Distribution OG card** — OG image động /d/[name]/og (đỏ-vàng, điểm +
+      trạng thái) + ShareButton (native share / copy, track domain_shared) —
+      *2026-06-12*
+- [x] **Pipeline hardening A1** — notifyOwner (tick crash + fetched=0 batch sáng
+      → email) + dead-man /api/health/poller qua Vercel Cron 14:00 VN — *2026-06-12*
+- [x] **Pipeline hardening A2** — lần chạy thứ 2 07:00 CDT (=19:00 VN), launchd
+      chạy bù khi thức — *2026-06-12*
+- [x] **Pipeline hardening A3** — rerank cửa sổ 48h thay vì hôm-nay, .vn về sau
+      không kẹt heuristic — *2026-06-12*
+- [x] **Q1** — guard localhost DRY về src/test/local-db.ts — *2026-06-12*
+- [x] **T1** — test topUnscored (lọc + thứ tự + limit) — *2026-06-12*
