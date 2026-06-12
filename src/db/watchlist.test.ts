@@ -11,7 +11,8 @@ import {
   setActive,
 } from './watchlist';
 
-const hasDb = !!process.env.DATABASE_URL;
+// CHỈ chạy trên DB local (test truncate bảng!) — không bao giờ trên remote/prod dù env trỏ nhầm.
+const hasDb = /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "");
 const d = hasDb ? describe : describe.skip;
 
 d('watchlist CRUD (integration)', () => {
