@@ -8,9 +8,14 @@ import { runDigest } from '../alerts/digest';
 import { closeDb } from '../db/client';
 
 /**
- * Một "tick" chạy bởi launchd theo lịch (xem scripts/com.vndrop.poller.plist):
- *   poll today → match watchlist → queue → gửi alert → AI rerank top 200 của poll.
- *   bun run src/poller/tick.ts   (cần ANTHROPIC_API_KEY trong env để rerank)
+ * Một "tick" chạy bởi launchd MỖI NGÀY 07:00 VN (xem scripts/com.vndrop.poller.plist):
+ *   1. poll bảng 'today' tenmien.vn → persist + CHẤM HEURISTIC (trong persist) + queue alert
+ *   2. DNS check domain mới (taken/free) ngay
+ *   3. gửi alert tức thời đã queue (Telegram + Email watchlist)
+ *   4. AI rerank: chấm HẾT .vn gốc freed hôm nay qua Claude Code subscription (0đ API)
+ *   5. digest: email top AI≥60 cho watchlist bật alert (dedup 30 ngày)
+ *   Rerank (4) TRƯỚC digest (5) vì digest lọc AI≥60 → .vn hôm nay phải có điểm AI trước.
+ *   bun run src/poller/tick.ts
  */
 async function main() {
   const ts = new Date().toISOString();
