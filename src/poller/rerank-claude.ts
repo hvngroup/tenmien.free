@@ -1,10 +1,9 @@
 import { spawn } from 'node:child_process';
-import { and, desc, eq, isNull, notInArray } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { getDb } from '../db/client';
 import { domains, scores } from '../db/schema';
 import { saveAnalysis } from '../db/analysis';
 import type { DomainAnalysis } from '../lib/ai';
-import { CITY_TLDS } from '../core/tlds';
 
 const BATCH = 15; // full analysis khá dài → lô nhỏ để mỗi `claude -p` xong nhanh
 // launchd có PATH tối thiểu → dùng đường dẫn tuyệt đối (which claude = /usr/local/bin/claude).
@@ -56,7 +55,13 @@ interface UnscoredRow {
   score: number;
 }
 
-/** Top `limit` domain freed, có điểm heuristic nhưng CHƯA chấm AI (cao điểm trước). */
+/**
+ * Domain `.vn` GỐC freed TRONG NGÀY (giờ VN) chưa chấm AI — cao điểm trước.
+ * Cơ chế hằng ngày: mỗi ngày chấm HẾT .vn mới của ngày đó (không cap 200, không backfill
+ * đuôi khác). CHỈ `.vn` (tldType='vn') — đuôi giá trị cao nhất, đáng tốn quota subscription;
+ * .com.vn/.net.vn/.io.vn/... + đuôi tỉnh chỉ dùng điểm heuristic trên feed.
+ * `limit` chỉ là trần an toàn (số .vn/ngày thường vài trăm).
+ */
 async function topUnscored(limit: number): Promise<UnscoredRow[]> {
   const db = getDb();
   return db
@@ -74,8 +79,9 @@ async function topUnscored(limit: number): Promise<UnscoredRow[]> {
       and(
         eq(domains.status, 'freed' as const),
         eq(scores.isAbbr, false),
-        notInArray(domains.tldType, CITY_TLDS),
+        eq(domains.tldType, 'vn'),
         isNull(scores.aiBrandability),
+        sql`${domains.freedAt} >= date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh'`,
       ),
     )
     .orderBy(desc(scores.score))

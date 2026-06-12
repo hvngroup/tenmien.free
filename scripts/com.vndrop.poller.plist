@@ -1,18 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  launchd job cho VNDrop POLLER — poll list freed + match + gửi alert.
-  Chạy MỖI NGÀY 1 LẦN lúc 18:00 GIỜ LOCAL (mốc đã chốt: 6 giờ tối Mỹ — quan sát thấy
-  batch ngày của VNNIC đã có trước giờ này). Chạy trên Mac (IP dân dụng) tránh WAF.
+  launchd job cho VNDrop POLLER — poll list freed + match watchlist + DNS check + alert + AI rerank .vn.
+  Chạy MỖI NGÀY 1 LẦN lúc 19:00 GIỜ LOCAL MAC (CDT) = 07:00 SÁNG GIỜ VN. Chạy trên Mac
+  (IP dân dụng) tránh WAF.
 
-  ⚠️ StartCalendarInterval theo GIỜ LOCAL của Mac (không phải VN). Quan sát: VNNIC populate
-     list freed của ngày vào ~sáng VN; poll buổi tối Mỹ là chắc chắn có batch.
-     Đổi Hour nếu muốn giờ khác / nếu đổi múi giờ máy.
+  ⚠️ MỐC GIỜ QUAN TRỌNG (verify 2026-06-12): tenmien.vn chỉ ĐỔI bảng "today" sang ngày mới
+     SAU ~06:00 VN (quan sát roll giữa 06:00–07:17 VN). Chạy lúc 06:00 VN → bảng vẫn là HÔM
+     QUA → fetched=0 (trượt cả ngày). Vì vậy chốt 07:00 VN.
+     StartCalendarInterval theo GIỜ LOCAL Mac (VN = CDT + 12h) → Hour 19 = 07:00 VN.
+     Đổi Hour nếu đổi múi giờ máy / nếu nguồn roll trễ hơn.
+
+  ⚠️ caffeinate -i: chống Mac ngủ trong lúc chạy. Cần `sudo pmset repeat wakeorpoweron
+     MTWRFSU 18:58:00` để Mac TỰ THỨC trước giờ chạy 2 phút.
+
+  ⚠️ PATH PHẢI có thư mục chứa `node` (claude CLI shebang là `#!/usr/bin/env node`).
+     launchd dùng PATH tối thiểu → thiếu node thì AI rerank (claude -p) chết
+     "env: node: No such file or directory". which node → thường /usr/local/bin.
 
   Cài đặt:
-    1. Sửa /ABS/PATH, BUN_PATH (which bun), và env bên dưới.
+    1. Sửa /ABS/PATH, /ABS/HOME, BUN_PATH (which bun), PATH (thêm dir node + bun), env.
     2. cp scripts/com.vndrop.poller.plist ~/Library/LaunchAgents/
     3. launchctl load ~/Library/LaunchAgents/com.vndrop.poller.plist
-    4. launchctl start com.vndrop.poller   (chạy thử ngay)
+    4. sudo pmset repeat wakeorpoweron MTWRFSU 18:58:00   (Mac tự thức trước giờ chạy)
     5. Gỡ: launchctl unload ~/Library/LaunchAgents/com.vndrop.poller.plist
 -->
 <plist version="1.0">
@@ -22,6 +31,8 @@
 
     <key>ProgramArguments</key>
     <array>
+      <string>/usr/bin/caffeinate</string>
+      <string>-i</string>
       <string>BUN_PATH</string>
       <string>run</string>
       <string>/ABS/PATH/vndrop/src/poller/tick.ts</string>
@@ -32,22 +43,27 @@
 
     <key>EnvironmentVariables</key>
     <dict>
+      <!-- PHẢI có dir chứa node (cho claude -p) + bun. -->
+      <key>PATH</key>
+      <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/ABS/HOME/.bun/bin</string>
       <key>DATABASE_URL</key>
-      <string>SUPABASE_OR_LOCAL_CONNECTION_STRING</string>
-      <!-- để tick tự AI-rerank top 200 của poll (bỏ trống → bỏ qua bước rerank). -->
+      <string>SUPABASE_SESSION_POOLER_CONNECTION_STRING</string>
+      <!-- fallback API rerank khi claude -p lỗi (bỏ trống → bỏ qua fallback). -->
       <key>ANTHROPIC_API_KEY</key>
       <string>sk-ant-...</string>
+      <key>RESEND_API_KEY</key>
+      <string>re_...</string>
       <key>TELEGRAM_BOT_TOKEN</key>
       <string>YOUR_BOT_TOKEN</string>
       <key>HEARTBEAT_URL</key>
       <string>https://hc-ping.com/YOUR_UUID</string>
     </dict>
 
-    <!-- Mỗi ngày 18:00 giờ local Mac (6 giờ tối). -->
+    <!-- Mỗi ngày 19:00 giờ local Mac (CDT) = 07:00 VN. Xem ghi chú mốc giờ ở đầu file. -->
     <key>StartCalendarInterval</key>
     <dict>
       <key>Hour</key>
-      <integer>18</integer>
+      <integer>19</integer>
       <key>Minute</key>
       <integer>0</integer>
     </dict>

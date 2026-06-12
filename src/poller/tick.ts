@@ -22,13 +22,13 @@ async function main() {
     : { checked: 0, taken: 0, available: 0 };
   const tg = process.env.TELEGRAM_BOT_TOKEN ? await deliverTelegram() : { sent: 0, failed: 0 };
   const em = process.env.RESEND_API_KEY ? await deliverEmail() : { sent: 0, failed: 0 };
-  // chấm brandability top 200 domain chưa-AI: ưu tiên Claude Code CLI (subscription, 0đ API);
-  // CLI lỗi/chưa `claude login` (trả -1) → fallback API rerank (cần ANTHROPIC_API_KEY + credit).
-  let reranked = await rerankViaClaude(200);
+  // chấm brandability cho TẤT CẢ .vn gốc freed hôm nay (chưa-AI): ưu tiên Claude Code CLI
+  // (subscription, 0đ API); 2000 = trần an toàn. CLI lỗi/chưa `claude login` (trả -1) →
+  // fallback API rerank CHỈ .vn mới (cần ANTHROPIC_API_KEY + credit).
+  let reranked = await rerankViaClaude(2000);
   if (reranked < 0) {
-    reranked = r.newDomains.length
-      ? await rerankTop(200, r.newDomains.map((d) => d.domainName)).catch(() => 0)
-      : 0;
+    const newVn = r.newDomains.filter((d) => d.sldName === 'vn').map((d) => d.domainName);
+    reranked = newVn.length ? await rerankTop(2000, newVn).catch(() => 0) : 0;
   }
   // digest cảnh báo AI hàng ngày (top 10 qua email)
   const dg = process.env.RESEND_API_KEY
