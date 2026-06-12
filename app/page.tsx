@@ -130,7 +130,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
               <div className="idx">{offset + i + 1}</div>
               <div className="dom">
                 <div className="name">
-                  {r.label}<span className="tld">.{r.tldType}</span>
+                  <a className="dlink" href={`/d/${encodeURIComponent(r.name)}`}>
+                    {r.label}<span className="tld">.{r.tldType}</span>
+                  </a>
                   <AnalyzeButton domain={r.name} score={r.score} />
                 </div>
                 <div className="meta">free {fmtDate(r.freedAt)} · {r.ageYears} năm tuổi</div>

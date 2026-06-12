@@ -351,3 +351,28 @@ button.chip{cursor:pointer}
 .buy-total{font-size:16px;font-weight:700}
 .buy-confirm{flex-direction:row!important;align-items:flex-start;gap:8px;color:var(--text)!important;font-size:13px;line-height:1.5}
 .buy-confirm input{margin-top:3px}
+
+/* trang domain /d/[name] (programmatic SEO) */
+.dlink{color:inherit;text-decoration:none}
+.dlink:hover{color:var(--accent)}
+.dpage{display:flex;flex-direction:column;gap:18px;padding:8px 0 24px}
+.dpage-hero h1{font-size:34px;margin:0 0 10px;word-break:break-all}
+.dpage-hero h1 .tld{color:var(--accent)}
+.dpage-stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.score-chip{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-variant-numeric:tabular-nums;background:#fff3d6;border:1px solid var(--line);border-radius:9px;padding:3px 9px;font-size:14px}
+.dpage section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow-card)}
+.dpage h2{font-size:16px;margin:0 0 10px}
+.dpage dl{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0}
+.dpage dl>div{display:flex;flex-direction:column;gap:2px;min-width:110px}
+.dpage dt{color:var(--muted);font-size:12px}
+.dpage dd{margin:0;font-weight:700;font-size:14px}
+.dpage-meaning{margin:0 0 12px;line-height:1.6}
+.dpage-verdict{margin:12px 0 0;line-height:1.6;border-top:1px dashed var(--line);padding-top:10px}
+.dpage-reasons{margin:0;padding-left:18px;line-height:1.8;font-size:14px}
+.dpage-related ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.dpage-related li{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:7px 11px;background:var(--bg)}
+.dpage-related a{color:inherit;text-decoration:none;font-weight:700;word-break:break-all}
+.dpage-related a:hover{color:var(--accent)}
+.dpage-related a .tld{color:var(--accent)}
+.dpage-cta{display:flex;gap:10px;flex-wrap:wrap;background:none!important;border:none!important;box-shadow:none!important;padding:0!important}
+.btn.ghost{background:transparent}
