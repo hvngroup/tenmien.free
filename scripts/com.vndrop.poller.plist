@@ -59,14 +59,25 @@
       <string>https://hc-ping.com/YOUR_UUID</string>
     </dict>
 
-    <!-- Mỗi ngày 19:00 giờ local Mac (CDT) = 07:00 VN. Xem ghi chú mốc giờ ở đầu file. -->
+    <!-- 2 lần/ngày giờ local Mac (CDT): 19:00 = 07:00 VN (batch sáng) + 07:00 = 19:00 VN
+         (lưới an toàn A2: vớt nếu nguồn roll sau 07:00 VN + .vn freed trong ngày).
+         launchd tự chạy bù 1 lần khi Mac thức nếu lỡ mốc do ngủ. Digest không gửi đôi
+         nhờ dedup 30 ngày. Xem ghi chú mốc giờ ở đầu file. -->
     <key>StartCalendarInterval</key>
-    <dict>
-      <key>Hour</key>
-      <integer>19</integer>
-      <key>Minute</key>
-      <integer>0</integer>
-    </dict>
+    <array>
+      <dict>
+        <key>Hour</key>
+        <integer>19</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+      </dict>
+      <dict>
+        <key>Hour</key>
+        <integer>7</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+      </dict>
+    </array>
 
     <key>RunAtLoad</key>
     <false/>

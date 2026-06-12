@@ -4,8 +4,7 @@ import { getDb, closeDb } from '../db/client';
 import { domains, scores, users, subscriptions, notifications } from '../db/schema';
 import { deliverTelegram } from './telegram';
 
-// CHỈ chạy trên DB local (test truncate bảng!) — không bao giờ trên remote/prod dù env trỏ nhầm.
-const hasDb = /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "");
+import { hasLocalDb as hasDb } from "../test/local-db";
 const d = hasDb ? describe : describe.skip;
 
 d('deliverTelegram (integration)', () => {

@@ -5,8 +5,7 @@ import { domains, scores, users, subscriptions, notifications } from '../db/sche
 import { queueAlerts } from './matcher';
 import type { FreedDomainRow } from '../poller/types';
 
-// CHỈ chạy trên DB local (test truncate bảng!) — không bao giờ trên remote/prod dù env trỏ nhầm.
-const hasDb = /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "");
+import { hasLocalDb as hasDb } from "../test/local-db";
 const d = hasDb ? describe : describe.skip;
 
 function freed(name: string, label: string, sld: string): FreedDomainRow {

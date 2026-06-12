@@ -56,13 +56,13 @@ interface UnscoredRow {
 }
 
 /**
- * Domain `.vn` GỐC freed TRONG NGÀY (giờ VN) chưa chấm AI — cao điểm trước.
- * Cơ chế hằng ngày: mỗi ngày chấm HẾT .vn mới của ngày đó (không cap 200, không backfill
- * đuôi khác). CHỈ `.vn` (tldType='vn') — đuôi giá trị cao nhất, đáng tốn quota subscription;
- * .com.vn/.net.vn/.io.vn/... + đuôi tỉnh chỉ dùng điểm heuristic trên feed.
- * `limit` chỉ là trần an toàn (số .vn/ngày thường vài trăm).
+ * Domain `.vn` GỐC freed trong 48H GẦN NHẤT chưa chấm AI — cao điểm trước.
+ * 48h chứ không phải "hôm nay" (A3): .vn freed SAU giờ chạy vẫn được lần chạy sau /
+ * ngày hôm sau vớt, không kẹt heuristic vĩnh viễn. CHỈ `.vn` (tldType='vn') — đuôi giá
+ * trị cao nhất, đáng tốn quota subscription; .com.vn/.io.vn/... + đuôi tỉnh chỉ dùng
+ * heuristic trên feed. `limit` là trần an toàn (số .vn/ngày thường vài trăm).
  */
-async function topUnscored(limit: number): Promise<UnscoredRow[]> {
+export async function topUnscored(limit: number): Promise<UnscoredRow[]> {
   const db = getDb();
   return db
     .select({
@@ -81,7 +81,7 @@ async function topUnscored(limit: number): Promise<UnscoredRow[]> {
         eq(scores.isAbbr, false),
         eq(domains.tldType, 'vn'),
         isNull(scores.aiBrandability),
-        sql`${domains.freedAt} >= date_trunc('day', now() at time zone 'Asia/Ho_Chi_Minh') at time zone 'Asia/Ho_Chi_Minh'`,
+        sql`${domains.freedAt} >= now() - interval '48 hours'`,
       ),
     )
     .orderBy(desc(scores.score))

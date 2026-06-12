@@ -5,6 +5,7 @@ import { rerankTop } from '../ai/rerank';
 import { rerankViaClaude } from './rerank-claude';
 import { runDnsCheck } from '../alerts/dnscheck';
 import { runDigest } from '../alerts/digest';
+import { notifyOwner } from '../alerts/ops';
 import { closeDb } from '../db/client';
 
 /**
@@ -20,6 +21,18 @@ import { closeDb } from '../db/client';
 async function main() {
   const ts = new Date().toISOString();
   const r = await pollOnce('today');
+  // A1: fetched=0 ở BATCH SÁNG VN (19:00 local CDT) là dấu hiệu kinh điển "nguồn roll sau
+  // giờ chạy" (đã mất 3 ngày dữ liệu vì nó trôi im lặng) — báo owner. Batch chiều (19:00 VN)
+  // fetched=0 là bình thường (không có gì mới từ sáng) nên không báo, khỏi spam.
+  const isMorningVnBatch = new Date().getHours() >= 17 && new Date().getHours() <= 21;
+  if (r.fetched === 0 && isMorningVnBatch) {
+    await notifyOwner(
+      'tick fetched=0 — kiểm tra nguồn',
+      `<p>Tick ${ts} kéo về <b>0 dòng mới</b> từ bảng today của tenmien.vn.</p>
+       <p>Khả năng: nguồn chưa roll sang ngày mới (chạy lại sau vài giờ sẽ vớt), hoặc WAF chặn.
+       Xem <code>poller.log</code> / chạy tay <code>bun run src/poller/poll.ts today</code>.</p>`,
+    );
+  }
   // check DNS (đã-đăng-ký-chưa) cho domain MỚI ngay sau scrape — domain mới có dns_checked_at=null
   // nên runDnsCheck (nulls-first) check đúng chúng trước; feed hiện trạng thái taken/free luôn.
   const dns = r.newDomains.length
@@ -47,8 +60,15 @@ async function main() {
 }
 
 main()
-  .catch((e) => {
+  .catch(async (e) => {
     console.error('[tick] FAILED:', e);
     process.exitCode = 1;
+    // A1: crash phải la lên, không chỉ ghi log không ai đọc
+    const msg = e instanceof Error ? e.message : String(e);
+    await notifyOwner(
+      'tick CRASH',
+      `<p>Tick poller crash lúc ${new Date().toISOString()}:</p><pre>${msg.slice(0, 800)}</pre>
+       <p>Xem <code>poller.err.log</code> trên Mac.</p>`,
+    );
   })
   .finally(closeDb);

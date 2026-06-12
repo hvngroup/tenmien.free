@@ -9,8 +9,7 @@ import type { FreedDomainRow } from './types';
  * Khóa 2 hành vi CRITICAL eng review đánh dấu: cold-start im lặng + dedup high-water mark.
  * Bỏ qua nếu không có DATABASE_URL.
  */
-// CHỈ chạy trên DB local (test truncate bảng!) — không bao giờ trên remote/prod dù env trỏ nhầm.
-const hasDb = /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "");
+import { hasLocalDb as hasDb } from "../test/local-db";
 const d = hasDb ? describe : describe.skip;
 
 function row(id: number, name: string, label: string, sld: string, age = 1): FreedDomainRow {
