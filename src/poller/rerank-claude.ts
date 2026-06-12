@@ -56,14 +56,24 @@ interface UnscoredRow {
 }
 
 /**
- * Domain `.vn` GỐC freed trong 48H GẦN NHẤT chưa chấm AI — cao điểm trước.
- * 48h chứ không phải "hôm nay" (A3): .vn freed SAU giờ chạy vẫn được lần chạy sau /
- * ngày hôm sau vớt, không kẹt heuristic vĩnh viễn. CHỈ `.vn` (tldType='vn') — đuôi giá
+ * Domain `.vn` GỐC chưa chấm AI — cao điểm trước. CHỈ `.vn` (tldType='vn') — đuôi giá
  * trị cao nhất, đáng tốn quota subscription; .com.vn/.io.vn/... + đuôi tỉnh chỉ dùng
- * heuristic trên feed. `limit` là trần an toàn (số .vn/ngày thường vài trăm).
+ * heuristic trên feed.
+ * window='48h' (mặc định, tick hằng ngày): freed 48h gần nhất — .vn về SAU giờ chạy
+ * vẫn được lần sau vớt (A3). window='all' (backfill): mọi .vn tồn đọng, không giới
+ * hạn thời gian. `limit` là trần an toàn.
  */
-export async function topUnscored(limit: number): Promise<UnscoredRow[]> {
+export type RerankWindow = '48h' | 'all';
+
+export async function topUnscored(limit: number, window: RerankWindow = '48h'): Promise<UnscoredRow[]> {
   const db = getDb();
+  const conds = [
+    eq(domains.status, 'freed' as const),
+    eq(scores.isAbbr, false),
+    eq(domains.tldType, 'vn'),
+    isNull(scores.aiBrandability),
+  ];
+  if (window === '48h') conds.push(sql`${domains.freedAt} >= now() - interval '48 hours'`);
   return db
     .select({
       name: domains.name,
@@ -75,15 +85,7 @@ export async function topUnscored(limit: number): Promise<UnscoredRow[]> {
     })
     .from(domains)
     .innerJoin(scores, eq(scores.name, domains.name))
-    .where(
-      and(
-        eq(domains.status, 'freed' as const),
-        eq(scores.isAbbr, false),
-        eq(domains.tldType, 'vn'),
-        isNull(scores.aiBrandability),
-        sql`${domains.freedAt} >= now() - interval '48 hours'`,
-      ),
-    )
+    .where(and(...conds))
     .orderBy(desc(scores.score))
     .limit(limit);
 }
@@ -129,10 +131,10 @@ async function scoreBatchViaCLI(rows: UnscoredRow[]): Promise<Map<string, Domain
  * Chấm top `limit` domain chưa-AI bằng Claude Code CLI (subscription, KHÔNG tốn API).
  * Cần `claude login` trước. Trả số đã chấm. Lỗi (chưa login/CLI thiếu) → trả -1 để caller fallback.
  */
-export async function rerankViaClaude(limit: number): Promise<number> {
+export async function rerankViaClaude(limit: number, window: RerankWindow = '48h'): Promise<number> {
   let rows: UnscoredRow[];
   try {
-    rows = await topUnscored(limit);
+    rows = await topUnscored(limit, window);
   } catch {
     return 0;
   }
@@ -159,12 +161,13 @@ export async function rerankViaClaude(limit: number): Promise<number> {
   return n;
 }
 
-// Chạy trực tiếp: bun run src/poller/rerank-claude.ts [limit]
+// Chạy trực tiếp: bun run src/poller/rerank-claude.ts [limit] [48h|all]
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
   const limit = process.argv[2] ? Number(process.argv[2]) : 200;
+  const window: RerankWindow = process.argv[3] === 'all' ? 'all' : '48h';
   const { closeDb } = await import('../db/client');
-  const n = await rerankViaClaude(limit);
+  const n = await rerankViaClaude(limit, window);
   console.log(n < 0 ? '[rerank-claude] FAIL — cần `claude login`' : `[rerank-claude] đã chấm ${n} domain (subscription, 0đ API)`);
   await closeDb();
   process.exit(n < 0 ? 1 : 0);
