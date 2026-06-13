@@ -1,6 +1,6 @@
-import { and, desc, eq, isNull, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from './client';
-import { giveaways, giveawayEntries, users } from './schema';
+import { giveaways, giveawayEntries, giveawayVotes, users } from './schema';
 
 export interface Giveaway {
   id: number;
@@ -17,6 +17,8 @@ export interface GiveawayEntry {
   email: string;
   idea: string;
   createdAt: Date;
+  votes: number;
+  youVoted: boolean;
 }
 
 export interface PastGiveaway {
@@ -49,8 +51,11 @@ export async function getActiveGiveaway(): Promise<Giveaway | null> {
   };
 }
 
-/** Các bài dự thi của 1 giveaway (kèm email để hiển thị tên ẩn). */
-export async function getEntries(giveawayId: number): Promise<GiveawayEntry[]> {
+/**
+ * Các bài dự thi (kèm email để hiển thị tên ẩn) + số upvote, xếp NHIỀU VOTE TRƯỚC.
+ * `viewerId` = user đang xem (đánh dấu youVoted); null nếu khách.
+ */
+export async function getEntries(giveawayId: number, viewerId?: string | null): Promise<GiveawayEntry[]> {
   const db = getDb();
   const rows = await db
     .select({
@@ -59,12 +64,52 @@ export async function getEntries(giveawayId: number): Promise<GiveawayEntry[]> {
       email: users.email,
       idea: giveawayEntries.idea,
       createdAt: giveawayEntries.createdAt,
+      votes: sql<number>`count(${giveawayVotes.id})::int`,
+      youVoted: viewerId
+        ? sql<boolean>`bool_or(${giveawayVotes.userId} = ${viewerId})`
+        : sql<boolean>`false`,
     })
     .from(giveawayEntries)
     .innerJoin(users, eq(users.id, giveawayEntries.userId))
+    .leftJoin(giveawayVotes, eq(giveawayVotes.entryId, giveawayEntries.id))
     .where(eq(giveawayEntries.giveawayId, giveawayId))
-    .orderBy(desc(giveawayEntries.createdAt));
-  return rows;
+    .groupBy(giveawayEntries.id, users.email)
+    .orderBy(desc(sql`count(${giveawayVotes.id})`), desc(giveawayEntries.createdAt));
+  return rows.map((r) => ({ ...r, youVoted: !!r.youVoted }));
+}
+
+/**
+ * Bật/tắt upvote của user cho 1 entry. Trả về trạng thái + tổng vote mới.
+ * Chỉ cho phép vote entry thuộc giveaway ĐANG MỞ và KHÔNG phải bài của chính mình.
+ */
+export async function toggleVote(entryId: number, userId: string): Promise<{ voted: boolean; votes: number }> {
+  const db = getDb();
+  const ex = await db
+    .select({ id: giveawayVotes.id })
+    .from(giveawayVotes)
+    .where(and(eq(giveawayVotes.entryId, entryId), eq(giveawayVotes.userId, userId)))
+    .limit(1);
+  if (ex.length) {
+    await db.delete(giveawayVotes).where(and(eq(giveawayVotes.entryId, entryId), eq(giveawayVotes.userId, userId)));
+  } else {
+    await db.insert(giveawayVotes).values({ entryId, userId }).onConflictDoNothing();
+  }
+  const cnt = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(giveawayVotes)
+    .where(eq(giveawayVotes.entryId, entryId));
+  return { voted: ex.length === 0, votes: cnt[0]?.n ?? 0 };
+}
+
+/** entryId có thuộc giveaway đang mở không (để chặn vote bài đã đóng) + userId chủ bài. */
+export async function getEntryMeta(entryId: number): Promise<{ giveawayId: number; ownerId: string } | null> {
+  const db = getDb();
+  const r = await db
+    .select({ giveawayId: giveawayEntries.giveawayId, ownerId: giveawayEntries.userId })
+    .from(giveawayEntries)
+    .where(eq(giveawayEntries.id, entryId))
+    .limit(1);
+  return r[0] ?? null;
 }
 
 /** Bài của 1 user trong 1 giveaway (null nếu chưa gửi). */

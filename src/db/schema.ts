@@ -236,6 +236,22 @@ export const giveawayEntries = pgTable(
   (t) => ({ uniq: uniqueIndex('giveaway_entries_uniq').on(t.giveawayId, t.userId) }),
 );
 
+/** Upvote ý tưởng dự thi — CHỈ user đăng nhập, 1 vote/user/entry (unique chặn trùng). */
+export const giveawayVotes = pgTable(
+  'giveaway_votes',
+  {
+    id: serial('id').primaryKey(),
+    entryId: integer('entry_id')
+      .notNull()
+      .references(() => giveawayEntries.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ uniq: uniqueIndex('giveaway_votes_uniq').on(t.entryId, t.userId) }),
+);
+
 export const notifyStatus = pgEnum('notify_status', ['pending', 'sent', 'failed']);
 
 /**

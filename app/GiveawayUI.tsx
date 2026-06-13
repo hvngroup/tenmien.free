@@ -3,6 +3,67 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { track } from '@vercel/analytics';
 
+/** Nút upvote 1 ý tưởng. Chỉ đăng nhập mới vote; chủ bài không tự vote. Optimistic. */
+export function VoteButton({
+  entryId,
+  initialVotes,
+  initialVoted,
+  loggedIn,
+  isOwn,
+  open,
+}: {
+  entryId: number;
+  initialVotes: number;
+  initialVoted: boolean;
+  loggedIn: boolean;
+  isOwn: boolean;
+  open: boolean;
+}) {
+  const [votes, setVotes] = useState(initialVotes);
+  const [voted, setVoted] = useState(initialVoted);
+  const [busy, setBusy] = useState(false);
+
+  async function vote() {
+    if (busy) return;
+    if (!loggedIn) { window.location.href = '/login'; return; }
+    if (isOwn || !open) return;
+    // optimistic
+    const nextVoted = !voted;
+    setVoted(nextVoted);
+    setVotes((v) => v + (nextVoted ? 1 : -1));
+    setBusy(true);
+    try {
+      const r = await fetch('/api/giveaway', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'vote', entryId }),
+      });
+      if (r.status === 401) { window.location.href = '/login'; return; }
+      const j = await r.json();
+      if (j?.ok) { setVoted(j.voted); setVotes(j.votes); track('idea_voted', { voted: j.voted }); }
+      else { setVoted(voted); setVotes(votes); } // rollback
+    } catch {
+      setVoted(voted); setVotes(votes);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const title = isOwn ? 'Không thể vote bài của mình' : !open ? 'Giveaway đã đóng' : loggedIn ? (voted ? 'Bỏ vote' : 'Upvote ý tưởng này') : 'Đăng nhập để vote';
+  return (
+    <button
+      type="button"
+      className={`gv-vote${voted ? ' on' : ''}`}
+      onClick={vote}
+      disabled={busy || isOwn || (!open && loggedIn)}
+      title={title}
+    >
+      <span className="gv-vote-arrow">▲</span>
+      <span className="gv-vote-n">{votes}</span>
+    </button>
+  );
+}
+
 /** Form gửi/sửa ý tưởng dự thi. */
 export function EntryForm({
   giveawayId,

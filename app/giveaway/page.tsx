@@ -1,7 +1,7 @@
 import { getCurrentUser, isBuyOwner } from '../../src/lib/auth';
 import { getActiveGiveaway, getEntries, getUserEntry, getPastGiveaways } from '../../src/db/giveaway';
 import { TopNav } from '../TopNav';
-import { EntryForm, OwnerCreate, OwnerEdit, PickWinnerButton } from '../GiveawayUI';
+import { EntryForm, OwnerCreate, OwnerEdit, PickWinnerButton, VoteButton } from '../GiveawayUI';
 import { Brand } from '../Brand';
 
 export const dynamic = 'force-dynamic';
@@ -24,7 +24,7 @@ export default async function GiveawayPage() {
   const user = await getCurrentUser();
   const owner = isBuyOwner(user?.email);
   const active = await getActiveGiveaway();
-  const entries = active ? await getEntries(active.id) : [];
+  const entries = active ? await getEntries(active.id, user?.id ?? null) : [];
   const myIdea = active && user ? await getUserEntry(active.id, user.id) : null;
   const past = await getPastGiveaways();
 
@@ -75,11 +75,21 @@ export default async function GiveawayPage() {
           <div className="gv-entries-h">💡 {entries.length} ý tưởng dự thi</div>
           {entries.map((e) => (
             <div key={e.id} className="gv-entry">
-              <div className="gv-entry-top">
-                <span className="gv-who">{mask(e.email)}</span>
-                {owner ? <PickWinnerButton giveawayId={active.id} userId={e.userId} /> : null}
+              <VoteButton
+                entryId={e.id}
+                initialVotes={e.votes}
+                initialVoted={e.youVoted}
+                loggedIn={!!user}
+                isOwn={!!user && user.id === e.userId}
+                open={active.isOpen}
+              />
+              <div className="gv-entry-body">
+                <div className="gv-entry-top">
+                  <span className="gv-who">{mask(e.email)}</span>
+                  {owner ? <PickWinnerButton giveawayId={active.id} userId={e.userId} /> : null}
+                </div>
+                <div className="gv-entry-idea">{e.idea}</div>
               </div>
-              <div className="gv-entry-idea">{e.idea}</div>
             </div>
           ))}
         </div>

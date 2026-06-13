@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser, isBuyOwner } from '../../../src/lib/auth';
-import { getActiveGiveaway, createGiveaway, updateGiveaway, deleteGiveaway, enterGiveaway, pickWinner } from '../../../src/db/giveaway';
+import { getActiveGiveaway, createGiveaway, updateGiveaway, deleteGiveaway, enterGiveaway, pickWinner, toggleVote, getEntryMeta } from '../../../src/db/giveaway';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +34,22 @@ export async function POST(req: Request) {
     if (!active.isOpen) return NextResponse.json({ error: 'Đã hết hạn nộp bài tuần này' }, { status: 400 });
     await enterGiveaway(active.id, user.id, idea);
     return NextResponse.json({ ok: true });
+  }
+
+  // ---- user: upvote ý tưởng (chỉ đăng nhập) ----
+  if (action === 'vote') {
+    if (!user) return NextResponse.json({ error: 'Cần đăng nhập để vote', login: true }, { status: 401 });
+    const entryId = Number(body.entryId);
+    if (!Number.isFinite(entryId)) return NextResponse.json({ error: 'Thiếu entry' }, { status: 400 });
+    const meta = await getEntryMeta(entryId);
+    if (!meta) return NextResponse.json({ error: 'Không tìm thấy ý tưởng' }, { status: 404 });
+    if (meta.ownerId === user.id) return NextResponse.json({ error: 'Không thể vote bài của chính mình' }, { status: 400 });
+    const active = await getActiveGiveaway();
+    if (!active || active.id !== meta.giveawayId || !active.isOpen) {
+      return NextResponse.json({ error: 'Giveaway đã đóng' }, { status: 400 });
+    }
+    const r = await toggleVote(entryId, user.id);
+    return NextResponse.json({ ok: true, ...r });
   }
 
   // ---- owner only ----
