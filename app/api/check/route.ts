@@ -25,7 +25,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       domain: raw,
       status: r.available ? 'available' : 'taken',
-      source: 'bkns',
+      source: 'registrar',
       price: r.registerPrice,
       premium: r.premium,
       note: r.available
@@ -42,8 +42,8 @@ export async function GET(req: Request) {
       signals,
       note:
         status === 'taken'
-          ? 'Có bản ghi DNS → đã đăng ký (BKNS không phản hồi, dùng DNS).'
-          : 'Chưa thấy DNS → có thể còn trống (heuristic, BKNS không phản hồi).',
+          ? 'Có bản ghi DNS → đã đăng ký (nguồn đăng ký không phản hồi, dùng DNS).'
+          : 'Chưa thấy DNS → có thể còn trống (heuristic, nguồn đăng ký không phản hồi).',
     });
   }
 }

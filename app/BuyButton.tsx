@@ -74,7 +74,7 @@ export function BuyButton({ domain, price }: { domain: string; price?: number })
               <div>
                 <p>✅ Đã tạo đơn đăng ký <b>{domain}</b>.</p>
                 <p className="muted">Mã đơn: <b>{order.orderNum ?? '—'}</b> · tổng: <b>{order.total ?? vnd(total)}</b></p>
-                <p className="muted" style={{ fontSize: 12 }}>Nếu chọn phương thức cần thanh toán, vào tài khoản BKNS để hoàn tất.</p>
+                <p className="muted" style={{ fontSize: 12 }}>Nếu chọn phương thức cần thanh toán, vào tài khoản đăng ký để hoàn tất.</p>
               </div>
             ) : info ? (
               <div className="buy-form">
@@ -91,7 +91,7 @@ export function BuyButton({ domain, price }: { domain: string; price?: number })
                 <div className="buy-total">Tổng: <b>{vnd(total)}</b> <span className="muted">({vnd(unit)}/năm × {years})</span></div>
                 <label className="buy-confirm">
                   <input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
-                  Tôi xác nhận đặt đơn — sẽ trừ tiền / xuất hoá đơn từ tài khoản BKNS.
+                  Tôi xác nhận đặt đơn — sẽ trừ tiền / xuất hoá đơn từ tài khoản đăng ký.
                 </label>
                 {state === 'error' ? <div className="checker-err">{msg}</div> : null}
                 <button className="btn primary" onClick={place} disabled={!confirm || !pay || state === 'placing'}>
@@ -102,7 +102,7 @@ export function BuyButton({ domain, price }: { domain: string; price?: number })
               <div className="checker-err">{msg}</div>
             ) : null}
 
-            <div className="why-foot">Đăng ký qua BKNS · domain vào tài khoản BKNS của chủ site.</div>
+            <div className="why-foot">Đăng ký qua nhà đăng ký .vn · domain vào tài khoản của chủ site.</div>
           </div>
         </div>,
         document.body,

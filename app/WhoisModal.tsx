@@ -88,7 +88,7 @@ export function WhoisModal({ domain }: { domain: string }) {
               </table>
             ) : null}
 
-            <div className="why-foot">Nguồn: BKNS · relay VNNIC{data?.source ? ` (${data.source})` : ''}</div>
+            <div className="why-foot">Nguồn: whois .vn{data?.source ? ` · ${data.source}` : ''}</div>
           </div>
         </div>,
         document.body,

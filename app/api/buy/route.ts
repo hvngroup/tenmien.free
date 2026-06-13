@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     if (!lk.available) return NextResponse.json({ error: 'domain đã được đăng ký' }, { status: 409 });
     return NextResponse.json({ domain, price: lk.registerPrice, tldId, payments });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'lỗi BKNS' }, { status: 502 });
+    return NextResponse.json({ error: e instanceof Error ? e.message : 'lỗi đặt đơn' }, { status: 502 });
   }
 }
 
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   }
   try {
     const tldId = await bknsTldId(domain);
-    if (!tldId) return NextResponse.json({ error: 'không tìm thấy đuôi domain ở BKNS' }, { status: 400 });
+    if (!tldId) return NextResponse.json({ error: 'không hỗ trợ đuôi domain này' }, { status: 400 });
     const result = await bknsOrder({
       name: domain,
       years,
@@ -62,6 +62,6 @@ export async function POST(req: Request) {
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 });
     return NextResponse.json(result);
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'lỗi BKNS' }, { status: 502 });
+    return NextResponse.json({ error: e instanceof Error ? e.message : 'lỗi đặt đơn' }, { status: 502 });
   }
 }

@@ -149,7 +149,7 @@ export function DomainChecker({ initial = '', canBuy = false }: { initial?: stri
             })}
           </div>
           <div className="cr-foot">
-            Nguồn: BKNS (relay VNNIC) · giá đăng ký tham khảo.{canBuy ? ' Bấm "Mua ngay" để đăng ký qua BKNS.' : ''}
+            Nguồn: nhà đăng ký .vn · giá đăng ký tham khảo.{canBuy ? ' Bấm "Mua ngay" để đăng ký.' : ''}
           </div>
         </>
       ) : null}
