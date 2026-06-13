@@ -46,7 +46,7 @@ function parseFilter(sp: SP): FeedFilter {
     q: str(sp.q) || undefined,
     // MẶC ĐỊNH = còn trống (available). dns=all → bỏ lọc (xem tất cả); dns=taken → đã đăng ký.
     dnsStatus: dnsRaw === 'taken' ? 'taken' : dnsRaw === 'all' ? undefined : 'available',
-    since: sinceRaw === 'today' || sinceRaw === '7d' ? sinceRaw : undefined,
+    since: sinceRaw === 'today' || sinceRaw === '7d' || sinceRaw === '30d' || sinceRaw === '90d' ? sinceRaw : undefined,
     sort: sortRaw === 'newest' || sortRaw === 'age' ? sortRaw : 'score',
   };
 }
@@ -83,7 +83,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     f.tld?.length || f.keywords?.length || f.minLen != null || f.maxLen != null ||
     f.minScore != null || f.maxScore != null || f.minAge != null || f.maxAge != null
   );
-  const sinceLabel = f.since === 'today' ? 'hôm nay' : f.since === '7d' ? '7 ngày qua' : '30 ngày qua';
+  const sinceLabel =
+    f.since === 'today' ? 'hôm nay'
+    : f.since === '7d' ? '7 ngày qua'
+    : f.since === '30d' ? '30 ngày qua'
+    : f.since === '90d' ? '3 tháng qua'
+    : 'tất cả';
 
   return (
     <div className="wrap">
