@@ -72,7 +72,8 @@ export function FeedToolbar({ facets }: { facets: { tld: string; n: number }[] }
     nav((p) => ['tld', 'kw', 'minLen', 'maxLen', 'minScore', 'maxScore', 'minAge', 'maxAge'].forEach((k) => p.delete(k)));
 
   const dateTabs = [{ k: 'today', l: 'hôm nay' }, { k: '7d', l: '7 ngày' }, { k: '', l: '30 ngày' }];
-  const statusTabs = [{ k: '', l: 'tất cả' }, { k: 'available', l: 'còn trống' }, { k: 'taken', l: 'đã đăng ký' }];
+  // MẶC ĐỊNH (k='') = còn trống. 'all' = xem tất cả, 'taken' = đã đăng ký.
+  const statusTabs = [{ k: '', l: 'còn trống' }, { k: 'taken', l: 'đã đăng ký' }, { k: 'all', l: 'tất cả' }];
   const sorts = [{ k: 'score', l: 'Điểm cao nhất' }, { k: 'age', l: 'Tuổi cao' }, { k: 'newest', l: 'Mới nhất' }];
 
   return (

@@ -44,7 +44,8 @@ function parseFilter(sp: SP): FeedFilter {
     maxAge: num(str(sp.maxAge)),
     keywords: kw ? kw.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
     q: str(sp.q) || undefined,
-    dnsStatus: dnsRaw === 'taken' || dnsRaw === 'available' ? dnsRaw : undefined,
+    // MẶC ĐỊNH = còn trống (available). dns=all → bỏ lọc (xem tất cả); dns=taken → đã đăng ký.
+    dnsStatus: dnsRaw === 'taken' ? 'taken' : dnsRaw === 'all' ? undefined : 'available',
     since: sinceRaw === 'today' || sinceRaw === '7d' ? sinceRaw : undefined,
     sort: sortRaw === 'newest' || sortRaw === 'age' ? sortRaw : 'score',
   };
@@ -71,7 +72,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     listDomains({ ...f, limit: PAGE_SIZE, offset }),
     countDomains(f),
     tldFacets(),
-    countDomains({ since: 'today' }),
+    countDomains({ since: 'today', dnsStatus: 'available' }), // "mới hôm nay" = còn trống, khớp mặc định
   ]);
   const user = await getCurrentUser();
   const favSet = user ? await listFavoriteNames(user.id) : new Set<string>();
@@ -103,7 +104,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
       {str(sp.ai) ? (
         <div className="ai-applied">✦ AI đã hiểu: <b>{str(sp.ai)}</b> · <a href="/">xóa lọc</a></div>
       ) : null}
-      {advActive || str(sp.ai) || f.q || f.dnsStatus || f.since ? (
+      {advActive || str(sp.ai) || f.q || str(sp.dns) || f.since ? (
         <div className="followbar">
           <span className="muted">Lưu bộ lọc này thành watchlist để theo dõi domain mới khớp.</span>
           <FollowFilterButton
