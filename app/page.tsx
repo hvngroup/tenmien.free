@@ -1,6 +1,7 @@
-import { listDomains, countDomains, tldFacets, type FeedFilter } from '../src/db/queries';
+import { listDomains, countDomains, tldFacets } from '../src/db/queries';
 import { getCurrentUser } from '../src/lib/auth';
 import { listFavoriteNames } from '../src/db/favorites';
+import { parseFilter, str, sinceLabel as sinceLbl, type SP } from './feed-filter';
 import { CheckButton } from './CheckButton';
 import { FeedToolbar } from './FeedToolbar';
 import { AiFilter } from './AiFilter';
@@ -13,11 +14,7 @@ import { Brand } from './Brand';
 export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 50;
-type SP = Record<string, string | string[] | undefined>;
 
-function str(v: string | string[] | undefined): string | undefined {
-  return Array.isArray(v) ? v[0] : v;
-}
 function fmtDate(d: Date | null): string {
   if (!d) return '';
   const x = new Date(d);
@@ -25,30 +22,6 @@ function fmtDate(d: Date | null): string {
 }
 function tier(s: number): 'hi' | 'mid' | 'lo' {
   return s >= 70 ? 'hi' : s >= 40 ? 'mid' : 'lo';
-}
-
-function parseFilter(sp: SP): FeedFilter {
-  const tld = str(sp.tld);
-  const num = (v: string | undefined) => (v && v !== '' ? Number(v) : undefined);
-  const sortRaw = str(sp.sort);
-  const dnsRaw = str(sp.dns);
-  const sinceRaw = str(sp.since);
-  const kw = str(sp.kw);
-  return {
-    tld: tld ? tld.split(',').filter(Boolean) : undefined,
-    minLen: num(str(sp.minLen)),
-    maxLen: num(str(sp.maxLen)),
-    minScore: num(str(sp.minScore)),
-    maxScore: num(str(sp.maxScore)),
-    minAge: num(str(sp.minAge)),
-    maxAge: num(str(sp.maxAge)),
-    keywords: kw ? kw.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
-    q: str(sp.q) || undefined,
-    // MẶC ĐỊNH = còn trống (available). dns=all → bỏ lọc (xem tất cả); dns=taken → đã đăng ký.
-    dnsStatus: dnsRaw === 'taken' ? 'taken' : dnsRaw === 'all' ? undefined : 'available',
-    since: sinceRaw === 'today' || sinceRaw === '7d' || sinceRaw === '30d' || sinceRaw === '90d' ? sinceRaw : undefined,
-    sort: sortRaw === 'newest' || sortRaw === 'age' ? sortRaw : 'score',
-  };
 }
 
 const HREF_KEYS = ['tld', 'minLen', 'maxLen', 'minScore', 'maxScore', 'minAge', 'maxAge', 'kw', 'q', 'dns', 'since', 'sort', 'page'] as const;
@@ -83,12 +56,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
     f.tld?.length || f.keywords?.length || f.minLen != null || f.maxLen != null ||
     f.minScore != null || f.maxScore != null || f.minAge != null || f.maxAge != null
   );
-  const sinceLabel =
-    f.since === 'today' ? 'hôm nay'
-    : f.since === '7d' ? '7 ngày qua'
-    : f.since === '30d' ? '30 ngày qua'
-    : f.since === '90d' ? '3 tháng qua'
-    : 'tất cả';
+  const sinceLabel = sinceLbl(f.since);
 
   return (
     <div className="wrap">

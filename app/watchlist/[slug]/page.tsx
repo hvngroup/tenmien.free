@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { getCurrentUser } from '../../../src/lib/auth';
-import { listDomains, countDomains, listByNames, type FeedRow, type FeedFilter } from '../../../src/db/queries';
+import { listDomains, countDomains, listByNames, tldFacets, type FeedRow } from '../../../src/db/queries';
 import { getWatchlistBySlug } from '../../../src/db/lists';
 import { listFavoriteNames } from '../../../src/db/favorites';
+import { str, mergeWatchlistFilter, matchesFilter, type SP } from '../../feed-filter';
+import { FeedToolbar } from '../../FeedToolbar';
 import { WatchlistControls } from '../../WatchlistUI';
 import { FavButton } from '../../FavButton';
 import { CheckButton } from '../../CheckButton';
@@ -12,11 +14,7 @@ import { Brand } from '../../Brand';
 
 export const dynamic = 'force-dynamic';
 const PAGE_SIZE = 50;
-type SP = Record<string, string | string[] | undefined>;
 
-function str(v: string | string[] | undefined): string | undefined {
-  return Array.isArray(v) ? v[0] : v;
-}
 function fmtDate(d: Date | null): string {
   if (!d) return '';
   const x = new Date(d);
@@ -85,19 +83,24 @@ export default async function WatchlistDetail({
     );
   }
 
-  const sortRaw = str(sp.sort);
-  const sort: 'score' | 'age' | 'newest' = sortRaw === 'age' || sortRaw === 'newest' ? sortRaw : 'score';
+  // gộp filter ĐÃ LƯU của watchlist + bộ lọc người dùng đặt trên thanh công cụ
+  const f = mergeWatchlistFilter(wl.filter ?? {}, sp);
+  const sort = f.sort ?? 'score';
   const page = Math.max(1, Number(str(sp.page) ?? 1) || 1);
   const offset = (page - 1) * PAGE_SIZE;
+  const facets = await tldFacets();
 
   let rows: FeedRow[];
   let total: number;
   if (wl.type === 'ai') {
-    const f: FeedFilter = { ...(wl.filter ?? {}), sort, limit: PAGE_SIZE, offset };
-    [rows, total] = await Promise.all([listDomains(f), countDomains(wl.filter ?? {})]);
+    [rows, total] = await Promise.all([
+      listDomains({ ...f, limit: PAGE_SIZE, offset }),
+      countDomains(f),
+    ]);
   } else {
+    // favorite ★: lọc trong bộ nhớ (không query SQL theo tên được)
     const names = [...(await listFavoriteNames(user.id))];
-    const all = await listByNames(names);
+    const all = (await listByNames(names)).filter((r) => matchesFilter(r, f));
     const sorted = all.sort((a, b) =>
       sort === 'age'
         ? b.ageYears - a.ageYears
@@ -109,16 +112,17 @@ export default async function WatchlistDetail({
     rows = sorted.slice(offset, offset + PAGE_SIZE);
   }
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const href = (o: { sort?: string; page?: string }) => {
+  // pager giữ NGUYÊN mọi filter hiện tại, chỉ đổi page
+  const pageHref = (pg: number) => {
     const p = new URLSearchParams();
-    const s = o.sort ?? sort;
-    if (s !== 'score') p.set('sort', s);
-    const pg = o.page ?? String(page);
-    if (pg !== '1') p.set('page', pg);
+    for (const [k, v] of Object.entries(sp)) {
+      const val = str(v);
+      if (val && k !== 'page') p.set(k, val);
+    }
+    if (pg > 1) p.set('page', String(pg));
     const qs = p.toString();
     return `/watchlist/${slug}${qs ? `?${qs}` : ''}`;
   };
-  const sorts = [{ k: 'score', l: 'Điểm AI' }, { k: 'age', l: 'Tuổi' }, { k: 'newest', l: 'Mới' }] as const;
 
   return (
     <div className="wrap">
@@ -135,13 +139,10 @@ export default async function WatchlistDetail({
         <WatchlistControls id={wl.id} type={wl.type} alertEnabled={wl.alertEnabled} />
       </div>
 
+      <FeedToolbar facets={facets} basePath={`/watchlist/${slug}`} />
+
       <div className="metarow">
         <div><b>{total.toLocaleString('vi-VN')}</b> tên miền · trang {page}/{totalPages}</div>
-        <div className="statustabs">
-          {sorts.map((s) => (
-            <a key={s.k} className={sort === s.k ? 'on' : ''} href={href({ sort: s.k, page: '1' })}>{s.l}</a>
-          ))}
-        </div>
       </div>
 
       <div className="list">
@@ -155,9 +156,9 @@ export default async function WatchlistDetail({
 
       {totalPages > 1 ? (
         <div className="pager">
-          {page > 1 ? <a className="btn" href={href({ page: String(page - 1) })}>← trước</a> : <span className="btn off">← trước</span>}
+          {page > 1 ? <a className="btn" href={pageHref(page - 1)}>← trước</a> : <span className="btn off">← trước</span>}
           <span>trang {page} / {totalPages}</span>
-          {page < totalPages ? <a className="btn" href={href({ page: String(page + 1) })}>sau →</a> : <span className="btn off">sau →</span>}
+          {page < totalPages ? <a className="btn" href={pageHref(page + 1)}>sau →</a> : <span className="btn off">sau →</span>}
         </div>
       ) : null}
     </div>

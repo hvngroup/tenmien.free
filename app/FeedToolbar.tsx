@@ -23,7 +23,7 @@ function RangeInput({ initial, ph, onApply }: { initial: string; ph: string; onA
  * Khu vực lọc GỘP: tìm từ khoá (real-time) + sort + cửa sổ ngày + trạng thái +
  * bộ lọc nâng cao (đuôi/độ dài/tuổi/điểm) trong 1 panel. Điều hướng client tức thì.
  */
-export function FeedToolbar({ facets }: { facets: { tld: string; n: number }[] }) {
+export function FeedToolbar({ facets, basePath = '/' }: { facets: { tld: string; n: number }[]; basePath?: string }) {
   const router = useRouter();
   const sp = useSearchParams();
   const [q, setQ] = useState(sp.get('q') ?? '');
@@ -35,7 +35,7 @@ export function FeedToolbar({ facets }: { facets: { tld: string; n: number }[] }
     mut(p);
     p.delete('page');
     const qs = p.toString();
-    router.replace(qs ? `/?${qs}` : '/');
+    router.replace(qs ? `${basePath}?${qs}` : basePath);
   }
 
   // tìm từ khoá real-time (debounce)
