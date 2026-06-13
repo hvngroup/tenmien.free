@@ -5,7 +5,7 @@ import { domains, scores } from '../db/schema';
 import { saveAnalysis } from '../db/analysis';
 import type { DomainAnalysis } from '../lib/ai';
 
-const BATCH = 15; // full analysis khá dài → lô nhỏ để mỗi `claude -p` xong nhanh
+export const BATCH = 15; // full analysis khá dài → lô nhỏ để mỗi `claude -p` xong nhanh
 // launchd có PATH tối thiểu → dùng đường dẫn tuyệt đối (which claude = /usr/local/bin/claude).
 const CLAUDE_BIN = process.env.CLAUDE_BIN || '/usr/local/bin/claude';
 // Sonnet cho chấm hàng loạt: nhanh + nhẹ quota hơn Opus (mặc định CLI), chất lượng vẫn tốt.
@@ -36,7 +36,7 @@ function runClaude(prompt: string, timeoutMs = 300_000): Promise<string> {
     });
   });
 }
-const MODEL_LABEL = 'claude-code'; // chấm bằng Claude Code subscription (không tốn API)
+export const MODEL_LABEL = 'claude-code'; // chấm bằng Claude Code subscription (không tốn API)
 
 const RUBRIC = `Thang BRANDABILITY 0-100 cho tên miền .vn (góc domainer VN), bám MỐC NEO:
 - 90-100: 1 từ đơn nghĩa rõ, RẤT ngắn (≤6), .vn (vd vang.vn, nhadat.vn).
@@ -46,7 +46,7 @@ const RUBRIC = `Thang BRANDABILITY 0-100 cho tên miền .vn (góc domainer VN),
 - 20-39: gần vô nghĩa / khó đọc.  0-19: viết tắt / rác.
 Cảnh giác tên dính thương hiệu lớn (VNPay, Vingroup, Đất Xanh…) → hạ điểm + ghi rủi ro.`;
 
-interface UnscoredRow {
+export interface UnscoredRow {
   name: string;
   label: string;
   tldType: string;
@@ -106,7 +106,7 @@ ${list}`;
 }
 
 /** Gọi Claude Code CLI headless (subscription) chấm 1 lô, trả analysis theo name. */
-async function scoreBatchViaCLI(rows: UnscoredRow[]): Promise<Map<string, DomainAnalysis>> {
+export async function scoreBatchViaCLI(rows: UnscoredRow[]): Promise<Map<string, DomainAnalysis>> {
   const prompt = buildPrompt(rows);
   const stdout = await runClaude(prompt);
   const m = stdout.match(/\[[\s\S]*\]/); // bóc JSON array (kể cả khi bọc ```json)
