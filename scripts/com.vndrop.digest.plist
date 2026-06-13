@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  launchd job DIGEST — gửi email digest 1 LẦN/NGÀY lúc 08:00 SÁNG GIỜ VN.
+  Tách khỏi poller tick (com.vndrop.poller chạy scrape 2 lần/ngày) để digest KHÔNG
+  bị gửi 2 lần. Chạy sau batch scrape sáng (07:00 VN) 1 tiếng → .vn mới đã có điểm AI.
+
+  ⚠️ Hour theo GIỜ LOCAL Mac (CDT); VN = CDT + 12h → Hour 20 = 08:00 VN.
+  ⚠️ Nếu Mac ngủ lúc 20:00, launchd chạy bù khi thức (StartCalendarInterval) → vẫn 1 lần/ngày.
+  ⚠️ PATH cần node (claude không dùng ở đây nhưng giữ đồng bộ) + bun.
+
+  Cài: sửa /ABS/PATH, BUN_PATH, env → cp ~/Library/LaunchAgents/ → launchctl load.
+-->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.vndrop.digest</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/caffeinate</string><string>-i</string>
+    <string>BUN_PATH</string><string>run</string><string>/ABS/PATH/vndrop/src/poller/digest-tick.ts</string>
+  </array>
+  <key>WorkingDirectory</key><string>/ABS/PATH/vndrop</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/ABS/HOME/.bun/bin</string>
+    <key>DATABASE_URL</key><string>SUPABASE_SESSION_POOLER_CONNECTION_STRING</string>
+    <key>RESEND_API_KEY</key><string>re_...</string>
+  </dict>
+  <!-- 20:00 giờ local Mac (CDT) = 08:00 VN -->
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>20</integer><key>Minute</key><integer>0</integer></dict>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>/ABS/PATH/vndrop/digest.log</string>
+  <key>StandardErrorPath</key><string>/ABS/PATH/vndrop/digest.err.log</string>
+</dict></plist>

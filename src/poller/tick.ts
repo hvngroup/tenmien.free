@@ -4,7 +4,6 @@ import { deliverEmail } from '../alerts/email';
 import { rerankTop } from '../ai/rerank';
 import { rerankViaClaude } from './rerank-claude';
 import { runDnsCheck } from '../alerts/dnscheck';
-import { runDigest } from '../alerts/digest';
 import { notifyOwner } from '../alerts/ops';
 import { closeDb } from '../db/client';
 
@@ -14,8 +13,7 @@ import { closeDb } from '../db/client';
  *   2. DNS check domain mới (taken/free) ngay
  *   3. gửi alert tức thời đã queue (Telegram + Email watchlist)
  *   4. AI rerank: chấm HẾT .vn gốc freed hôm nay qua Claude Code subscription (0đ API)
- *   5. digest: email top AI≥60 cho watchlist bật alert (dedup 30 ngày)
- *   Rerank (4) TRƯỚC digest (5) vì digest lọc AI≥60 → .vn hôm nay phải có điểm AI trước.
+ *   (Digest KHÔNG ở đây — chạy job riêng com.vndrop.digest @ 8h sáng VN, xem digest-tick.ts.)
  *   bun run src/poller/tick.ts
  */
 async function main() {
@@ -48,14 +46,10 @@ async function main() {
     const newVn = r.newDomains.filter((d) => d.sldName === 'vn').map((d) => d.domainName);
     reranked = newVn.length ? await rerankTop(2000, newVn).catch(() => 0) : 0;
   }
-  // digest cảnh báo AI hàng ngày (top 10 qua email)
-  const dg = process.env.RESEND_API_KEY
-    ? await runDigest().catch(() => ({ sent: 0, failed: 0, skipped: 0 }))
-    : { sent: 0, failed: 0, skipped: 0 };
   console.log(
     `[tick ${ts}] fetched=${r.fetched} new=${r.newDomains.length} queued=${r.queued} ` +
       `dns=${dns.checked}(${dns.taken}taken/${dns.available}free) ` +
-      `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed} reranked=${reranked} digest=${dg.sent}sent/${dg.skipped}skip`,
+      `tg=${tg.sent}/${tg.failed} email=${em.sent}/${em.failed} reranked=${reranked}`,
   );
 }
 
