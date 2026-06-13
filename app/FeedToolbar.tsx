@@ -71,13 +71,13 @@ export function FeedToolbar({ facets, basePath = '/' }: { facets: { tld: string;
   const clearAdv = () =>
     nav((p) => ['tld', 'kw', 'minLen', 'maxLen', 'minScore', 'maxScore', 'minAge', 'maxAge'].forEach((k) => p.delete(k)));
 
-  // mặc định (k='') = tất cả (catalog có lịch sử từ 11/2025)
+  // mặc định (k='') = 3 tháng; 'all' = tất cả lịch sử
   const dateTabs = [
     { k: 'today', l: 'hôm nay' },
     { k: '7d', l: '7 ngày' },
     { k: '30d', l: '30 ngày' },
-    { k: '90d', l: '3 tháng' },
-    { k: '', l: 'tất cả' },
+    { k: '', l: '3 tháng' },
+    { k: 'all', l: 'tất cả' },
   ];
   // MẶC ĐỊNH (k='') = còn trống. 'all' = xem tất cả, 'taken' = đã đăng ký.
   const statusTabs = [{ k: '', l: 'còn trống' }, { k: 'taken', l: 'đã đăng ký' }, { k: 'all', l: 'tất cả' }];

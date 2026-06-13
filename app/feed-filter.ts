@@ -25,7 +25,13 @@ export function parseFilter(sp: SP): FeedFilter {
     keywords: kw ? kw.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
     q: str(sp.q) || undefined,
     dnsStatus: dnsRaw === 'taken' ? 'taken' : dnsRaw === 'all' ? undefined : 'available',
-    since: sinceRaw === 'today' || sinceRaw === '7d' || sinceRaw === '30d' || sinceRaw === '90d' ? sinceRaw : undefined,
+    // MẶC ĐỊNH = 3 tháng (90d). ?since=all → bỏ lọc thời gian (tất cả lịch sử).
+    since:
+      sinceRaw === 'today' || sinceRaw === '7d' || sinceRaw === '30d'
+        ? sinceRaw
+        : sinceRaw === 'all'
+          ? undefined
+          : '90d',
     sort: sortRaw === 'newest' || sortRaw === 'age' ? sortRaw : 'score',
   };
 }
@@ -41,7 +47,7 @@ export function sinceLabel(since: FeedFilter['since']): string {
 /** Có lọc/tìm gì ngoài mặc định không (để hiện followbar / phân nhánh xếp hạng). */
 export function hasActiveFilter(sp: SP, f: FeedFilter): boolean {
   return !!(
-    f.tld?.length || f.keywords?.length || f.q || str(sp.dns) || f.since ||
+    f.tld?.length || f.keywords?.length || f.q || str(sp.dns) || str(sp.since) ||
     f.minLen != null || f.maxLen != null || f.minScore != null || f.maxScore != null ||
     f.minAge != null || f.maxAge != null
   );

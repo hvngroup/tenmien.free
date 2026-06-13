@@ -77,7 +77,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<SP>
       {str(sp.ai) ? (
         <div className="ai-applied">✦ AI đã hiểu: <b>{str(sp.ai)}</b> · <a href="/">xóa lọc</a></div>
       ) : null}
-      {advActive || str(sp.ai) || f.q || str(sp.dns) || f.since ? (
+      {advActive || str(sp.ai) || f.q || str(sp.dns) || str(sp.since) ? (
         <div className="followbar">
           <span className="muted">Lưu bộ lọc này thành watchlist để theo dõi domain mới khớp.</span>
           <FollowFilterButton
