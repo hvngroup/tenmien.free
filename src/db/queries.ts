@@ -14,7 +14,7 @@ export interface FeedFilter {
   q?: string; // keyword trong tên (1 chuỗi)
   keywords?: string[]; // khớp nếu tên chứa BẤT KỲ keyword (OR) — dùng cho watchlist
   dnsStatus?: 'taken' | 'available'; // lọc theo trạng thái đăng ký
-  since?: 'today' | '7d' | '30d' | '90d'; // khoảng thời gian free (mặc định undefined = tất cả)
+  since?: 'today' | '7d' | '30d' | '90d' | '180d'; // khoảng thời gian free (mặc định undefined = tất cả)
   sort?: 'score' | 'newest' | 'age';
   limit?: number;
   offset?: number;
@@ -67,6 +67,8 @@ function buildConds(f: FeedFilter) {
     conds.push(sql`${domains.freedAt} >= now() - interval '30 days'`);
   } else if (f.since === '90d') {
     conds.push(sql`${domains.freedAt} >= now() - interval '90 days'`);
+  } else if (f.since === '180d') {
+    conds.push(sql`${domains.freedAt} >= now() - interval '180 days'`);
   }
   return conds;
 }

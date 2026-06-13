@@ -77,6 +77,7 @@ export function FeedToolbar({ facets, basePath = '/' }: { facets: { tld: string;
     { k: '7d', l: '7 ngày' },
     { k: '30d', l: '30 ngày' },
     { k: '', l: '3 tháng' },
+    { k: '180d', l: '6 tháng' },
     { k: 'all', l: 'tất cả' },
   ];
   // MẶC ĐỊNH (k='') = còn trống. 'all' = xem tất cả, 'taken' = đã đăng ký.

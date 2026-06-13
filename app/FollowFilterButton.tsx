@@ -2,25 +2,15 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { track } from '@vercel/analytics';
-import { addAnonList } from './anon-watchlist';
 
-/**
- * Nút "Theo dõi kết quả lọc này" → tạo watchlist từ filter hiện tại → mở link watchlist.
- * Chưa đăng nhập: KHÔNG đẩy sang /login (friction giết retention loop — TODOS P2);
- * lưu localStorage rồi đưa tới /watchlist, xác minh email chỉ khi muốn nhận digest.
- */
+/** Nút "Theo dõi kết quả lọc này" → tạo watchlist từ filter hiện tại (cần đăng nhập). */
 export function FollowFilterButton({ filter, label, loggedIn }: { filter: unknown; label: string; loggedIn: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   async function follow() {
     if (busy) return;
-    if (!loggedIn) {
-      addAnonList(label, filter);
-      track('watchlist_created', { from: 'anon' });
-      router.push('/watchlist');
-      return;
-    }
+    if (!loggedIn) { window.location.href = '/login'; return; }
     setBusy(true);
     try {
       const r = await fetch('/api/watchlist', {

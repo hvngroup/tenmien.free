@@ -27,7 +27,7 @@ export function parseFilter(sp: SP): FeedFilter {
     dnsStatus: dnsRaw === 'taken' ? 'taken' : dnsRaw === 'all' ? undefined : 'available',
     // MẶC ĐỊNH = 3 tháng (90d). ?since=all → bỏ lọc thời gian (tất cả lịch sử).
     since:
-      sinceRaw === 'today' || sinceRaw === '7d' || sinceRaw === '30d'
+      sinceRaw === 'today' || sinceRaw === '7d' || sinceRaw === '30d' || sinceRaw === '180d'
         ? sinceRaw
         : sinceRaw === 'all'
           ? undefined
@@ -41,6 +41,7 @@ export function sinceLabel(since: FeedFilter['since']): string {
     : since === '7d' ? '7 ngày qua'
     : since === '30d' ? '30 ngày qua'
     : since === '90d' ? '3 tháng qua'
+    : since === '180d' ? '6 tháng qua'
     : 'tất cả';
 }
 

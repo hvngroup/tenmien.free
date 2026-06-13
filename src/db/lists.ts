@@ -116,11 +116,19 @@ export async function setAlertBySlug(userId: string, slug: string): Promise<void
 }
 
 /** Top N domain của 1 watchlist (favorite → domain ★ xếp theo điểm; ai → listDomains(filter)). */
-export async function watchlistTop(userId: string, wl: Watchlist, limit: number): Promise<FeedRow[]> {
+export async function watchlistTop(
+  userId: string,
+  wl: Watchlist,
+  limit: number,
+  availableOnly = false,
+): Promise<FeedRow[]> {
   if (wl.type === 'favorite') {
     const names = [...(await listFavoriteNames(userId))];
     const rows = await listByNames(names);
-    return rows.sort((a, b) => rank(b) - rank(a)).slice(0, limit);
+    return rows
+      .filter((r) => !availableOnly || r.dnsStatus === 'available')
+      .sort((a, b) => rank(b) - rank(a))
+      .slice(0, limit);
   }
-  return listDomains({ ...(wl.filter ?? {}), limit });
+  return listDomains({ ...(wl.filter ?? {}), ...(availableOnly ? { dnsStatus: 'available' as const } : {}), limit });
 }
