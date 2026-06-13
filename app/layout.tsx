@@ -6,11 +6,11 @@ export const metadata = {
   title: 'tênmiền.free - tên miền .vn vừa giải phóng free',
   description:
     'tênmiền.free — tên miền .vn vừa giải phóng (free) từ VNNIC, chấm điểm + brandability AI, lọc theo đuôi/độ dài/từ khóa.',
-  metadataBase: new URL('https://tenmien.free'),
+  metadataBase: new URL('https://www.tenmien.free'),
   openGraph: {
     title: 'tênmiền.free - tên miền .vn vừa giải phóng free',
     description: 'Tên miền .vn vừa giải phóng, chấm điểm + brandability AI tự động.',
-    url: 'https://tenmien.free',
+    url: 'https://www.tenmien.free',
     siteName: 'tênmiền.free',
     locale: 'vi_VN',
   },

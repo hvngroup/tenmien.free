@@ -7,7 +7,7 @@ import { allVisibleNames, recentFreedDates, topIndustries, visibleTlds } from '.
  */
 export const revalidate = 3600;
 
-const BASE = 'https://tenmien.free';
+const BASE = 'https://www.tenmien.free';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [names, dates, tlds, industries] = await Promise.all([

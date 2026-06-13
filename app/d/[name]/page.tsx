@@ -94,8 +94,8 @@ export default async function DomainPage({ params }: { params: Promise<{ name: s
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Tên miền vừa giải phóng', item: 'https://tenmien.free/' },
-        { '@type': 'ListItem', position: 2, name: `.${d.tldType}`, item: `https://tenmien.free/duoi/${d.tldType}` },
+        { '@type': 'ListItem', position: 1, name: 'Tên miền vừa giải phóng', item: 'https://www.tenmien.free/' },
+        { '@type': 'ListItem', position: 2, name: `.${d.tldType}`, item: `https://www.tenmien.free/duoi/${d.tldType}` },
         { '@type': 'ListItem', position: 3, name: d.name },
       ],
     },

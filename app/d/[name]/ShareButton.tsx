@@ -8,7 +8,7 @@ export function ShareButton({ name }: { name: string }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = `https://tenmien.free/d/${encodeURIComponent(name)}`;
+    const url = `https://www.tenmien.free/d/${encodeURIComponent(name)}`;
     track('domain_shared', { domain: name });
     if (navigator.share) {
       await navigator.share({ title: `${name} vừa được giải phóng`, url }).catch(() => {});

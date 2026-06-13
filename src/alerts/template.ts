@@ -1,7 +1,7 @@
 import type { FeedRow } from '../db/queries';
 import type { CachedAnalysis } from '../db/analysis';
 
-const SITE = 'https://tenmien.free';
+const SITE = 'https://www.tenmien.free';
 
 export interface DigestItem {
   row: FeedRow;
